@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Kangaroo Bar — Street 136, Phnom Penh",
+  "description": "Landing page for Kangaroo Bar at No. 58, Street 136, Phnom Penh, Cambodia — directions, hours, drinks, and neighborhood nightlife guide.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,1 +1,109 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f4efe6;
+  --surface: #e8e0d2;
+  --surface-elevated: #fbf8f3;
+  --text: #171618;
+  --muted: #56524c;
+  --line: rgba(23, 22, 24, 0.14);
+  --accent: #c23b20;
+  --accent-hover: #a83018;
+  --accent-ink: #ffffff;
+  --lime: #c8e650;
+  --lime-ink: #171618;
+  --logo-ring: #171618;
+  --logo-ear: #c23b20;
+  --logo-eye: #fbf8f3;
+  --logo-smile: #171618;
+  --logo-bar: #6b8716;
+}
+
+.dark {
+  --bg: #111114;
+  --surface: #1b1b20;
+  --surface-elevated: #232329;
+  --text: #f4f0e8;
+  --muted: #b3aea6;
+  --line: rgba(244, 240, 232, 0.14);
+  --accent: #ff6748;
+  --accent-hover: #ff7c61;
+  --accent-ink: #171315;
+  --lime: #d8f36a;
+  --lime-ink: #171315;
+  --logo-ring: #f4f0e8;
+  --logo-ear: #ff6748;
+  --logo-eye: #f4f0e8;
+  --logo-smile: #171315;
+  --logo-bar: #d8f36a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body), system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display), system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+}
+
+.ticker-container:hover .ticker-track,
+.ticker-container:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ticker-track {
+    animation: none;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ticker-duplicate {
+    display: none;
+  }
+}
+
