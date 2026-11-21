@@ -3,13 +3,22 @@
 import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, MapPin } from 'lucide-react';
 import { VENUE } from '@/lib/venue';
+import {
+  KangarooGoogleMap,
+  type ResolvedVenuePlace,
+} from './KangarooGoogleMap';
 
-export function LocationSection() {
+export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
   const [copied, setCopied] = useState(false);
+  const [resolvedVenue, setResolvedVenue] =
+    useState<ResolvedVenuePlace | null>(null);
+
+  const displayAddress = resolvedVenue?.formattedAddress || VENUE.fullAddress;
+  const activeMapsUrl = resolvedVenue?.googleMapsUri || VENUE.mapsUrl;
 
   const handleCopyAddress = async () => {
     try {
-      await navigator.clipboard.writeText(VENUE.fullAddress);
+      await navigator.clipboard.writeText(displayAddress);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2600);
     } catch {
@@ -31,16 +40,18 @@ export function LocationSection() {
           </p>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
             Your next stop
           </p>
           <h2
             id="find-us-heading"
-            className="mt-3 text-4xl font-bold tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl"
+            className="mt-3 text-4xl font-bold tracking-tight text-[var(--text)] sm:text-5xl"
           >
             See you at{' '}
-            <span className="text-[var(--accent)]">No. {VENUE.streetNumber}.</span>
+            <span className="text-[var(--accent)]">
+              No. {VENUE.streetNumber}.
+            </span>
           </h2>
 
           <div className="mt-8 flex items-start gap-4 border border-[var(--line)] bg-[var(--surface-elevated)] p-5">
@@ -49,7 +60,7 @@ export function LocationSection() {
             </div>
             <div>
               <p className="text-sm font-bold tracking-wide text-[var(--text)]">
-                {VENUE.name}
+                {resolvedVenue?.displayName || VENUE.name}
               </p>
               <address className="mt-1 not-italic text-sm leading-relaxed text-[var(--muted)]">
                 No. {VENUE.streetNumber}, {VENUE.streetName}
@@ -63,7 +74,7 @@ export function LocationSection() {
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
-              href={VENUE.mapsUrl}
+              href={activeMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-3 text-xs font-bold tracking-wide text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)]"
@@ -94,74 +105,25 @@ export function LocationSection() {
             </button>
           </div>
 
+          <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
+            Interactive map and route preview powered by Google Maps. Use the
+            search box or quick Phnom Penh landmarks to check walking, moto, or
+            car travel time before heading out.
+          </p>
+
           <p className="sr-only" aria-live="polite">
             {copied ? 'Venue address copied to clipboard.' : ''}
           </p>
         </div>
 
-        <div className="lg:col-span-5">
-          <div
-            aria-label="Stylized street grid map of No. 58 Street 136 near Street 5 in Phnom Penh"
-            className="relative h-72 overflow-hidden border border-[var(--line)] bg-[var(--surface)] sm:h-80"
-          >
-            {/* Subtle architectural street grid */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 opacity-45"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(0deg, transparent 0 54px, var(--line) 54px 55px), repeating-linear-gradient(90deg, transparent 0 68px, var(--line) 68px 69px)',
-              }}
-            />
-
-            {/* Street 136 corridor */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-y border-[var(--accent)] bg-[var(--bg)] py-2 text-center font-mono text-xs font-semibold tracking-[0.16em] text-[var(--text)]"
-            >
-              STREET 136
-            </div>
-
-            {/* Cross street */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-y-0 left-[26%] flex items-center border-x border-[var(--line)] bg-[var(--bg)] px-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-[var(--muted)]"
-              style={{ writingMode: 'vertical-rl' }}
-            >
-              STREET 5
-            </div>
-
-            {/* Venue pin + badge */}
-            <div className="absolute left-[56%] top-[38%] flex -translate-y-1/2 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)] ring-8 ring-[var(--accent)]/20"
-              >
-                <MapPin className="h-4 w-4" />
-              </span>
-              <div className="border border-[var(--line)] bg-[var(--bg)] px-3 py-2 shadow-sm">
-                <p className="text-xs font-bold text-[var(--text)]">
-                  {VENUE.name}
-                </p>
-                <p className="font-mono text-xs font-semibold text-[var(--accent)]">
-                  No. {VENUE.streetNumber}
-                </p>
-              </div>
-            </div>
-
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-              <span>Phnom Penh · Cambodia</span>
-              <span>Riverside</span>
-            </div>
-          </div>
-
-          <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
-            Stylized neighborhood reference. Use the Google Maps link for live
-            turn-by-turn directions to No. {VENUE.streetNumber},{' '}
-            {VENUE.streetName}.
-          </p>
+        <div className="lg:col-span-6">
+          <KangarooGoogleMap
+            apiKey={mapsApiKey}
+            onVenueResolved={setResolvedVenue}
+          />
         </div>
       </div>
     </section>
   );
 }
+

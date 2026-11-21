@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { MapsQuotaMonitor } from '@/components/MapsQuotaMonitor';
 import { VENUE, buildVenueJsonLd } from '@/lib/venue';
 import './globals.css';
 
@@ -94,7 +95,9 @@ export default function RootLayout({
             __html: JSON.stringify(venueJsonLd).replace(/</g, '\\u003c'),
           }}
         />
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <MapsQuotaMonitor>{children}</MapsQuotaMonitor>
+        </ThemeProvider>
       </body>
     </html>
   );

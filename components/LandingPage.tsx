@@ -24,7 +24,7 @@ const TICKER_ITEMS = [
   'Open Evenings',
 ] as const;
 
-export function LandingPage() {
+export function LandingPage({ mapsApiKey }: { mapsApiKey?: string }) {
   return (
     <div id="top" className="min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]">
       <a
@@ -391,8 +391,8 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 03. Find Us + Interactive Copy Address */}
-        <LocationSection />
+        {/* 03. Find Us + Interactive Google Map & Copy Address */}
+        <LocationSection mapsApiKey={mapsApiKey} />
 
         {/* Closing Callout */}
         <section
