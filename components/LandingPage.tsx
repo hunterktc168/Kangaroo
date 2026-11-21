@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   ArrowDown,
   ArrowUpRight,
@@ -5,11 +6,12 @@ import {
   MessageCircle,
   Phone,
   Share2,
-  Wine,
 } from 'lucide-react';
 import { VENUE } from '@/lib/venue';
+import { DrinkMenuSection } from './DrinkMenuSection';
 import { Header } from './Header';
 import { KangarooMark } from './KangarooMark';
+import { LiveVenueStatus } from './LiveVenueStatus';
 import { LocationSection } from './LocationSection';
 import { ResilientPhoto } from './ResilientPhoto';
 
@@ -82,7 +84,11 @@ export function LandingPage() {
                   district.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="mt-6">
+                  <LiveVenueStatus />
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center gap-4">
                   <a
                     href={VENUE.mapsUrl}
                     target="_blank"
@@ -308,14 +314,20 @@ export function LandingPage() {
                   {/* Opening Hours */}
                   <div className="flex flex-col justify-between border border-[var(--line)] bg-[var(--surface-elevated)] p-6 lg:col-span-5">
                     <div>
-                      <div className="flex items-center gap-2.5 text-[var(--accent)]">
-                        <Clock className="h-4 w-4" aria-hidden="true" />
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text)]">
-                          Opening Hours
-                        </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 text-[var(--accent)]">
+                          <Clock className="h-4 w-4" aria-hidden="true" />
+                          <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+                            Opening Hours
+                          </h3>
+                        </div>
                       </div>
 
-                      <dl className="mt-6 divide-y divide-[var(--line)]">
+                      <div className="mt-4">
+                        <LiveVenueStatus compact />
+                      </div>
+
+                      <dl className="mt-5 divide-y divide-[var(--line)]">
                         {VENUE.hours.map((row) => (
                           <div
                             key={row.days}
@@ -342,36 +354,8 @@ export function LandingPage() {
                     </div>
                   </div>
 
-                  {/* Drink Highlights */}
-                  <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-                    {VENUE.drinks.map((drink) => (
-                      <article
-                        key={drink.index}
-                        className="flex flex-col justify-between border border-[var(--line)] bg-[var(--surface-elevated)] p-5"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-[var(--accent)]">
-                              {drink.index}
-                            </span>
-                            <Wine
-                              className="h-4 w-4 text-[var(--muted)]"
-                              aria-hidden="true"
-                            />
-                          </div>
-                          <h3 className="mt-3 text-base font-bold text-[var(--text)]">
-                            {drink.title}
-                          </h3>
-                          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-                            {drink.detail}
-                          </p>
-                        </div>
-                        <p className="mt-4 border-t border-[var(--line)] pt-3 font-mono text-xs font-semibold tabular-nums text-[var(--text)]">
-                          {drink.priceRange}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
+                  {/* Interactive Filterable Drink Highlights */}
+                  <DrinkMenuSection />
                 </div>
 
                 {/* Contact & Social Channels */}
@@ -495,6 +479,12 @@ export function LandingPage() {
               >
                 Directions
               </a>
+              <Link
+                href="/forms"
+                className="py-2 text-xs font-semibold text-[var(--accent)] hover:underline"
+              >
+                Forms Studio
+              </Link>
             </nav>
           </div>
 

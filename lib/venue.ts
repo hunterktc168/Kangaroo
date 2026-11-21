@@ -6,11 +6,26 @@ export interface VenueHoursRow {
   closes: string;
 }
 
+export type DrinkCategory =
+  | 'All'
+  | 'Draught & Beer'
+  | 'Cocktails & Mixers'
+  | 'Zero-Proof';
+
+export const DRINK_CATEGORIES: readonly DrinkCategory[] = [
+  'All',
+  'Draught & Beer',
+  'Cocktails & Mixers',
+  'Zero-Proof',
+] as const;
+
 export interface DrinkHighlight {
   index: string;
   title: string;
+  category: Exclude<DrinkCategory, 'All'>;
   detail: string;
   priceRange: string;
+  tag: string;
 }
 
 export interface ContactChannel {
@@ -82,27 +97,57 @@ export const VENUE = {
   drinks: [
     {
       index: '01',
-      title: 'Cold Draught & Bottles',
-      detail: 'Ice-cold local Cambodian lagers and imported crisp pilsners poured straight from the tap.',
+      title: 'Cold Draught & Local Lagers',
+      category: 'Draught & Beer',
+      detail:
+        'Ice-cold Cambodian draught pours and crisp chilled cans served straight from the tap.',
       priceRange: 'From $1.50',
+      tag: 'Tap & Bottle',
     },
     {
       index: '02',
-      title: 'House Mixers & Classics',
-      detail: 'Straightforward gin & tonics, rum & colas, and cold-pressed lime highballs without the fuss.',
-      priceRange: 'From $3.50',
+      title: 'Imported Crisp Pilsners',
+      category: 'Draught & Beer',
+      detail:
+        'Chilled international bottles and pale ales kept frost-cold for warm Riverside evenings.',
+      priceRange: 'From $3.00',
+      tag: 'Chilled Glass',
     },
     {
       index: '03',
-      title: 'Evening Cocktails',
-      detail: 'Stirred classics and citrus-forward house pours built for warm Phnom Penh nights.',
-      priceRange: 'From $5.00',
+      title: 'House Mixers & Highballs',
+      category: 'Cocktails & Mixers',
+      detail:
+        'Straightforward gin & tonics, rum & colas, and fresh-pressed Kampot lime highballs.',
+      priceRange: 'From $3.50',
+      tag: 'Well & Call',
     },
     {
       index: '04',
-      title: 'Zero-Proof & Refreshers',
-      detail: 'Fresh lime sodas, ginger beer, tonic serves, and chilled soft drinks all night.',
+      title: 'Street 136 Evening Cocktails',
+      category: 'Cocktails & Mixers',
+      detail:
+        'Stirred classics and citrus-forward house pours built for late-night conversations.',
+      priceRange: 'From $5.00',
+      tag: 'House Pour',
+    },
+    {
+      index: '05',
+      title: 'Fresh Lime & Ginger Sodas',
+      category: 'Zero-Proof',
+      detail:
+        'Pressed Cambodian lime over crushed ice with sparkling soda or spicy ginger beer.',
       priceRange: 'From $1.50',
+      tag: 'Zero-Proof',
+    },
+    {
+      index: '06',
+      title: 'Botanical Tonic Serves',
+      category: 'Zero-Proof',
+      detail:
+        'Crisp tonic water, bitters-inspired citrus twists, and chilled soft drinks all night.',
+      priceRange: 'From $2.00',
+      tag: 'Alcohol-Free',
     },
   ] satisfies DrinkHighlight[],
   // Editable placeholders — replace with verified phone, Telegram, and social handles

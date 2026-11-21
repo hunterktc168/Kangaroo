@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react';
 import { KangarooMark } from './KangarooMark';
@@ -8,13 +10,15 @@ import { useTheme } from './ThemeProvider';
 import { VENUE } from '@/lib/venue';
 
 const NAV_LINKS = [
-  { label: 'The Bar', href: '#about' },
-  { label: 'Hours & Drinks', href: '#hours-drinks' },
-  { label: 'Find Us', href: '#find-us' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'The Bar', href: '/#about' },
+  { label: 'Hours & Drinks', href: '/#hours-drinks' },
+  { label: 'Find Us', href: '/#find-us' },
+  { label: 'Contact', href: '/#contact' },
+  { label: 'Forms', href: '/forms' },
 ] as const;
 
 export function Header() {
+  const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -53,30 +57,39 @@ export function Header() {
       <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[76px] lg:gap-8 lg:px-10">
           {/* Zone 1: Brand Wordmark */}
-          <a
-            href="#top"
+          <Link
+            href="/"
             className="flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-sm px-1 transition-opacity hover:opacity-85"
           >
             <KangarooMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text)]">
               Kangaroo <span className="text-[var(--accent)]">Bar</span>
             </span>
-          </a>
+          </Link>
 
           {/* Zone 2: Desktop Navigation */}
           <nav
             aria-label="Primary navigation"
             className="hidden items-center gap-7 md:flex"
           >
-            {NAV_LINKS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="whitespace-nowrap shrink-0 py-2 text-sm font-medium text-[var(--muted)] underline-offset-4 transition-colors hover:text-[var(--text)] hover:underline"
-              >
-                {item.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((item) => {
+              const isActive =
+                item.href === '/forms' && pathname?.startsWith('/forms');
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`whitespace-nowrap shrink-0 py-2 text-sm font-medium underline-offset-4 transition-colors hover:text-[var(--text)] hover:underline ${
+                    isActive
+                      ? 'font-semibold text-[var(--accent)] underline'
+                      : 'text-[var(--muted)]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Zone 3: Theme Toggle + Primary Action + Mobile Trigger */}
@@ -141,12 +154,16 @@ export function Header() {
             className="fixed inset-0 z-50 flex flex-col bg-[var(--bg)]/98 backdrop-blur-md md:hidden"
           >
             <div className="flex h-16 items-center justify-between border-b border-[var(--line)] px-4">
-              <div className="flex items-center gap-2.5">
+              <Link
+                href="/"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2.5"
+              >
                 <KangarooMark className="h-8 w-8" />
                 <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text)]">
                   Kangaroo <span className="text-[var(--accent)]">Bar</span>
                 </span>
-              </div>
+              </Link>
 
               <button
                 ref={closeButtonRef}
@@ -170,7 +187,7 @@ export function Header() {
               <ul className="space-y-2">
                 {NAV_LINKS.map((item, idx) => (
                   <li key={item.href}>
-                    <a
+                    <Link
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
                       className="flex min-h-12 items-center justify-between border-b border-[var(--line)] py-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text)] transition-colors hover:text-[var(--accent)]"
@@ -179,7 +196,7 @@ export function Header() {
                       <span className="font-mono text-xs text-[var(--muted)]">
                         0{idx + 1}
                       </span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
