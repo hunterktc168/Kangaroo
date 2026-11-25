@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  VALID_GOOGLE_ID_REGEX,
+  extractBearerToken,
+  fetchGoogleUpstream,
+} from '@/lib/google-proxy';
 
-const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{5,128}$/;
-
-function extractBearerToken(req: NextRequest): string | null {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = authHeader.slice(7).trim();
-  return token.length > 0 ? token : null;
+async function trashOrphanedForm(formId: string, token: string): Promise<void> {
+  await fetchGoogleUpstream(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(formId)}`,
+    token,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashed: true }),
+    }
+  );
 }
 
 export async function GET(req: NextRequest) {
@@ -18,26 +24,18 @@ export async function GET(req: NextRequest) {
   }
 
   const formId = req.nextUrl.searchParams.get('formId')?.trim() ?? '';
-  if (!VALID_ID_REGEX.test(formId)) {
+  if (!VALID_GOOGLE_ID_REGEX.test(formId)) {
     return NextResponse.json(
       { error: 'Valid formId is required.' },
       { status: 400 }
     );
   }
 
-  const safeFormId = encodeURIComponent(formId);
-  const upstream = await fetch(
-    `https://forms.googleapis.com/v1/forms/${safeFormId}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: 'no-store',
-    }
+  const result = await fetchGoogleUpstream(
+    `https://forms.googleapis.com/v1/forms/${encodeURIComponent(formId)}`,
+    token
   );
-
-  const payload = await upstream.json().catch(() => ({}));
-  return NextResponse.json(payload, { status: upstream.status });
+  return NextResponse.json(result.data, { status: result.status });
 }
 
 export async function POST(req: NextRequest) {
@@ -56,12 +54,12 @@ export async function POST(req: NextRequest) {
   const description = body?.description?.trim() ?? '';
   const starterItems = Array.isArray(body?.items) ? body.items : [];
 
-  const createRes = await fetch('https://forms.googleapis.com/v1/forms', {
+  const createRes = await fetchGoogleUpstream<{
+    formId?: string;
+    error?: unknown;
+  }>('https://forms.googleapis.com/v1/forms', token, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       info: {
         title,
@@ -70,15 +68,13 @@ export async function POST(req: NextRequest) {
     }),
   });
 
-  const created = (await createRes.json().catch(() => ({}))) as {
-    formId?: string;
-    error?: unknown;
-  };
-
-  if (!createRes.ok || !created.formId) {
-    return NextResponse.json(created, { status: createRes.status || 500 });
+  if (!createRes.ok || !createRes.data.formId) {
+    return NextResponse.json(createRes.data, {
+      status: createRes.status || 500,
+    });
   }
 
+  const created = createRes.data;
   const requests: Record<string, unknown>[] = [];
   if (description) {
     requests.push({
@@ -98,32 +94,37 @@ export async function POST(req: NextRequest) {
     });
   });
 
-  if (requests.length > 0) {
-    const safeFormId = encodeURIComponent(created.formId);
-    const batchRes = await fetch(
-      `https://forms.googleapis.com/v1/forms/${safeFormId}:batchUpdate`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          includeFormInResponse: true,
-          requests,
-        }),
-      }
-    );
-
-    const batchPayload = (await batchRes.json().catch(() => ({}))) as {
-      form?: unknown;
-    };
-    if (batchRes.ok && batchPayload.form) {
-      return NextResponse.json(batchPayload.form, { status: 201 });
-    }
+  if (requests.length === 0) {
+    return NextResponse.json(created, { status: 201 });
   }
 
-  return NextResponse.json(created, { status: 201 });
+  const safeFormId = encodeURIComponent(created.formId!);
+  const batchRes = await fetchGoogleUpstream<{
+    form?: unknown;
+    error?: unknown;
+  }>(`https://forms.googleapis.com/v1/forms/${safeFormId}:batchUpdate`, token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      includeFormInResponse: true,
+      requests,
+    }),
+  });
+
+  if (!batchRes.ok || !batchRes.data.form) {
+    await trashOrphanedForm(created.formId!, token);
+    return NextResponse.json(
+      batchRes.data.error
+        ? batchRes.data
+        : {
+            error:
+              'Failed to populate starter questions. Rolled back blank form.',
+          },
+      { status: batchRes.status || 502 }
+    );
+  }
+
+  return NextResponse.json(batchRes.data.form, { status: 201 });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -135,32 +136,41 @@ export async function PATCH(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     formId?: string;
     requests?: unknown[];
+    requiredRevisionId?: string;
   } | null;
 
   const formId = body?.formId?.trim() ?? '';
-  if (!VALID_ID_REGEX.test(formId) || !Array.isArray(body?.requests)) {
+  if (
+    !VALID_GOOGLE_ID_REGEX.test(formId) ||
+    !Array.isArray(body?.requests) ||
+    body.requests.length === 0
+  ) {
     return NextResponse.json(
-      { error: 'Valid formId and requests array are required.' },
+      { error: 'Valid formId and non-empty requests array are required.' },
       { status: 400 }
     );
   }
 
-  const safeFormId = encodeURIComponent(formId);
-  const upstream = await fetch(
-    `https://forms.googleapis.com/v1/forms/${safeFormId}:batchUpdate`,
+  const upstreamBody: Record<string, unknown> = {
+    includeFormInResponse: true,
+    requests: body.requests,
+  };
+
+  if (body.requiredRevisionId?.trim()) {
+    upstreamBody.writeControl = {
+      requiredRevisionId: body.requiredRevisionId.trim(),
+    };
+  }
+
+  const result = await fetchGoogleUpstream(
+    `https://forms.googleapis.com/v1/forms/${encodeURIComponent(formId)}:batchUpdate`,
+    token,
     {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        includeFormInResponse: true,
-        requests: body.requests,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(upstreamBody),
     }
   );
 
-  const payload = await upstream.json().catch(() => ({}));
-  return NextResponse.json(payload, { status: upstream.status });
+  return NextResponse.json(result.data, { status: result.status });
 }

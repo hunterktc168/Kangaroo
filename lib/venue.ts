@@ -35,6 +35,25 @@ export interface ContactChannel {
   note: string;
 }
 
+export type GalleryCategory = 'All' | 'Cocktail Menu' | 'Recent Events';
+
+export const GALLERY_CATEGORIES: readonly GalleryCategory[] = [
+  'All',
+  'Cocktail Menu',
+  'Recent Events',
+] as const;
+
+export interface GalleryItem {
+  id: string;
+  index: string;
+  title: string;
+  category: Exclude<GalleryCategory, 'All'>;
+  subtitle: string;
+  caption: string;
+  src: string;
+  alt: string;
+}
+
 export const VENUE = {
   name: 'Kangaroo Bar',
   shortName: 'Kangaroo Bar',
@@ -150,6 +169,75 @@ export const VENUE = {
       tag: 'Alcohol-Free',
     },
   ] satisfies DrinkHighlight[],
+  // Editable placeholders — replace with verified venue event & menu photography
+  gallery: [
+    {
+      id: 'gallery-negroni-citrus',
+      index: '01',
+      title: 'Street 136 House Negroni & Citrus',
+      category: 'Cocktail Menu',
+      subtitle: 'Signature Pour · $5.00',
+      caption:
+        'Small-batch gin, bitter aperitivo, and fresh Kampot citrus peel stirred over hand-cut ice.',
+      src: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Chilled craft cocktails garnished with citrus on a dimly lit bar counter',
+    },
+    {
+      id: 'gallery-friday-sessions',
+      index: '02',
+      title: 'Friday Night Acoustic & Vinyl Sets',
+      category: 'Recent Events',
+      subtitle: 'Recent Event · Street 136',
+      caption:
+        'Warm lighting, packed barstools, and late-evening sets drifting out onto Street 136.',
+      src: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Guests gathered at an evening bar event under warm ambient lighting',
+    },
+    {
+      id: 'gallery-lime-highballs',
+      index: '03',
+      title: 'Kampot Lime & Ginger Highballs',
+      category: 'Cocktail Menu',
+      subtitle: 'House Mixers · From $3.50',
+      caption:
+        'Crisp crushed-ice highballs built with fresh Cambodian lime and spicy ginger beer.',
+      src: 'https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Two tall highball cocktails with fresh lime garnish on a dark tabletop',
+    },
+    {
+      id: 'gallery-riverside-meetup',
+      index: '04',
+      title: 'Riverside Weekend Gatherings',
+      category: 'Recent Events',
+      subtitle: 'Recent Event · Daun Penh',
+      caption:
+        'Pre-midnight catchups, cold rounds at the corner tables, and easygoing Street 136 hospitality.',
+      src: 'https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Friends clinking glasses over cocktails during an evening bar gathering',
+    },
+    {
+      id: 'gallery-tap-pours',
+      index: '05',
+      title: 'Frost-Cold Draught & Local Lagers',
+      category: 'Cocktail Menu',
+      subtitle: 'On Tap · From $1.50',
+      caption:
+        'Chilled glasses and crisp local lagers poured straight from the tap from 17:00 onward.',
+      src: 'https://images.unsplash.com/photo-1575037614876-c38a4d44f5b8?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Cold draught beer glasses lined up along a warmly lit wooden bar',
+    },
+    {
+      id: 'gallery-late-pour-bar',
+      index: '06',
+      title: 'Late-Hours Counter Service',
+      category: 'Recent Events',
+      subtitle: 'Recent Event · After 22:00',
+      caption:
+        'Behind the bar at No. 58 as the second wave of Riverside regulars rolls in.',
+      src: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?auto=format&fit=crop&w=1400&q=85',
+      alt: 'Bartender pouring a cocktail across a moody glowing bar counter at night',
+    },
+  ] satisfies GalleryItem[],
   // Editable placeholders — replace with verified phone, Telegram, and social handles
   contacts: [
     {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { type User } from 'firebase/auth';
 import {
@@ -31,6 +31,7 @@ import {
   getTemplateRequests,
   itemToDraft,
   questionKindLabel,
+  validateQuestionDraft,
   type DriveFormFile,
   type FormStarterTemplate,
   type GoogleForm,
@@ -39,9 +40,8 @@ import {
   type QuestionDraft,
   type QuestionKind,
 } from '@/lib/forms-types';
+import { WorkspaceApiError, formsClient } from '@/lib/forms-client';
 import {
-  clearCachedAccessToken,
-  getCachedAccessToken,
   initWorkspaceAuth,
   signInWithGoogleWorkspace,
   signOutWorkspace,
@@ -49,6 +49,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { Header } from './Header';
+import { ResponseInspectorSheet } from './ResponseInspectorSheet';
 
 type WorkspaceTab = 'editor' | 'responses' | 'preview';
 
@@ -96,6 +97,7 @@ function formatShortDate(iso?: string): string {
 export function FormsWorkspace() {
   const [user, setUser] = useState<User | null>(null);
   const [needsAuth, setNeedsAuth] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
 
   const [driveForms, setDriveForms] = useState<DriveFormFile[]>([]);
@@ -108,6 +110,7 @@ export function FormsWorkspace() {
   const [formLoading, setFormLoading] = useState(false);
 
   const [responses, setResponses] = useState<GoogleFormResponse[]>([]);
+  const [responsesTruncated, setResponsesTruncated] = useState(false);
   const [responsesLoading, setResponsesLoading] = useState(false);
   const [responseFilter, setResponseFilter] = useState('');
   const [inspectedResponse, setInspectedResponse] =
@@ -115,6 +118,7 @@ export function FormsWorkspace() {
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('editor');
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusConflict, setStatusConflict] = useState(false);
   const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -134,9 +138,15 @@ export function FormsWorkspace() {
   const [editDraft, setEditDraft] = useState<QuestionDraft>(
     EMPTY_QUESTION_DRAFT
   );
+  const [editValidationError, setEditValidationError] = useState<string | null>(
+    null
+  );
   const [newQuestionDraft, setNewQuestionDraft] = useState<QuestionDraft>(
     EMPTY_QUESTION_DRAFT
   );
+  const [draftValidationError, setDraftValidationError] = useState<
+    string | null
+  >(null);
   const [showAddQuestion, setShowAddQuestion] = useState(false);
 
   // Confirmation modal state
@@ -144,112 +154,121 @@ export function FormsWorkspace() {
     useState<PendingConfirmation | null>(null);
   const [mutationPending, setMutationPending] = useState(false);
 
-  const notifySuccess = (message: string) => {
-    setStatusError(null);
-    setStatusSuccess(message);
-    window.setTimeout(() => {
-      setStatusSuccess((prev) => (prev === message ? null : prev));
-    }, 4000);
-  };
+  const formDetailsAbortRef = useRef<AbortController | null>(null);
+  const driveAbortRef = useRef<AbortController | null>(null);
+  const successTimerRef = useRef<number | null>(null);
+  const copyLinkTimerRef = useRef<number | null>(null);
 
-  const handleApiError = useCallback((status: number, message: string) => {
-    if (status === 401) {
-      clearCachedAccessToken();
-      setNeedsAuth(true);
-      setStatusError(
-        'Your Google Workspace session expired. Sign in again to continue.'
-      );
-      return;
-    }
-    setStatusError(message || 'Request failed. Please try again.');
+  useEffect(() => {
+    return () => {
+      formDetailsAbortRef.current?.abort();
+      driveAbortRef.current?.abort();
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current);
+      }
+      if (copyLinkTimerRef.current !== null) {
+        window.clearTimeout(copyLinkTimerRef.current);
+      }
+    };
   }, []);
 
-  const authorizedFetch = useCallback(
-    async (url: string, init?: RequestInit) => {
-      const token = getCachedAccessToken();
-      if (!token) {
-        setNeedsAuth(true);
-        throw new Error('Authentication required');
+  const notifySuccess = useCallback((message: string) => {
+    setStatusError(null);
+    setStatusConflict(false);
+    setStatusSuccess(message);
+    if (successTimerRef.current !== null) {
+      window.clearTimeout(successTimerRef.current);
+    }
+    successTimerRef.current = window.setTimeout(() => {
+      setStatusSuccess((prev) => (prev === message ? null : prev));
+    }, 4000);
+  }, []);
+
+  const handleWorkspaceError = useCallback((err: unknown) => {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return;
+    }
+    if (err instanceof WorkspaceApiError) {
+      if (err.code === 'UNAUTHORIZED') {
+        setSessionExpired(true);
       }
-      const res = await fetch(url, {
-        ...init,
-        headers: {
-          ...init?.headers,
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: { message?: string } | string;
-        };
-        const msg =
-          typeof body.error === 'string'
-            ? body.error
-            : body.error?.message || `Request failed (${res.status})`;
-        handleApiError(res.status, msg);
-        throw new Error(msg);
-      }
-      return res.json();
-    },
-    [handleApiError]
-  );
+      setStatusConflict(err.code === 'CONFLICT');
+      setStatusError(err.message);
+      return;
+    }
+    setStatusConflict(false);
+    setStatusError(
+      err instanceof Error ? err.message : 'Request failed. Please try again.'
+    );
+  }, []);
 
   const loadFormDetails = useCallback(
     async (formId: string) => {
+      formDetailsAbortRef.current?.abort();
+      const controller = new AbortController();
+      formDetailsAbortRef.current = controller;
+
       setFormLoading(true);
       setResponsesLoading(true);
       setStatusError(null);
+      setStatusConflict(false);
       setEditingIndex(null);
+      setEditValidationError(null);
       setInspectedResponse(null);
       try {
-        const [formData, responsesData] = await Promise.all([
-          authorizedFetch(`/api/forms?formId=${encodeURIComponent(formId)}`),
-          authorizedFetch(
-            `/api/forms/responses?formId=${encodeURIComponent(formId)}`
-          ),
+        const [form, responsesData] = await Promise.all([
+          formsClient.getForm(formId, controller.signal),
+          formsClient.getResponses(formId, controller.signal),
         ]);
-        const form = formData as GoogleForm;
+        if (controller.signal.aborted) return;
+
         setActiveForm(form);
         setTitleDraft(form.info?.title ?? '');
         setDescriptionDraft(form.info?.description ?? '');
-        setResponses(
-          ((responsesData as { responses?: GoogleFormResponse[] }).responses) ??
-            []
-        );
-      } catch {
-        // Error surfaced in statusError
+        setResponses(responsesData.responses ?? []);
+        setResponsesTruncated(Boolean(responsesData.truncated));
+      } catch (err) {
+        handleWorkspaceError(err);
       } finally {
-        setFormLoading(false);
-        setResponsesLoading(false);
+        if (!controller.signal.aborted) {
+          setFormLoading(false);
+          setResponsesLoading(false);
+        }
       }
     },
-    [authorizedFetch]
+    [handleWorkspaceError]
   );
 
   const loadDriveForms = useCallback(
     async (searchTerm = '', autoSelectFirst = false) => {
+      driveAbortRef.current?.abort();
+      const controller = new AbortController();
+      driveAbortRef.current = controller;
+
       setDriveLoading(true);
       setStatusError(null);
       try {
-        const qs = searchTerm.trim()
-          ? `?q=${encodeURIComponent(searchTerm.trim())}`
-          : '';
-        const data = (await authorizedFetch(`/api/drive${qs}`)) as {
-          files?: DriveFormFile[];
-        };
+        const data = await formsClient.listDriveForms(
+          searchTerm,
+          controller.signal
+        );
+        if (controller.signal.aborted) return;
+
         const files = data.files ?? [];
         setDriveForms(files);
         if (autoSelectFirst && files.length > 0) {
           setSelectedFormId(files[0].id);
           await loadFormDetails(files[0].id);
         }
-      } catch {
-        // Error state already surfaced via handleApiError
+      } catch (err) {
+        handleWorkspaceError(err);
       } finally {
-        setDriveLoading(false);
+        if (!controller.signal.aborted) {
+          setDriveLoading(false);
+        }
       }
     },
-    [authorizedFetch, loadFormDetails]
+    [handleWorkspaceError, loadFormDetails]
   );
 
   useEffect(() => {
@@ -257,6 +276,7 @@ export function FormsWorkspace() {
       (authedUser) => {
         setUser(authedUser);
         setNeedsAuth(false);
+        setSessionExpired(false);
         void loadDriveForms('', true);
       },
       () => {
@@ -272,8 +292,14 @@ export function FormsWorkspace() {
     try {
       const { user: signedInUser } = await signInWithGoogleWorkspace();
       setUser(signedInUser);
+      const wasActiveSession = !needsAuth;
       setNeedsAuth(false);
-      await loadDriveForms('', true);
+      setSessionExpired(false);
+      if (wasActiveSession) {
+        notifySuccess('Google Workspace session reconnected. Your drafts are intact.');
+      } else {
+        await loadDriveForms('', true);
+      }
     } catch (err) {
       const message =
         err instanceof Error
@@ -286,13 +312,17 @@ export function FormsWorkspace() {
   };
 
   const handleSignOut = async () => {
+    formDetailsAbortRef.current?.abort();
+    driveAbortRef.current?.abort();
     await signOutWorkspace();
     setUser(null);
     setNeedsAuth(true);
+    setSessionExpired(false);
     setDriveForms([]);
     setSelectedFormId(null);
     setActiveForm(null);
     setResponses([]);
+    setResponsesTruncated(false);
   };
 
   const handleCreateForm = async (e: React.FormEvent) => {
@@ -301,28 +331,25 @@ export function FormsWorkspace() {
     setStatusError(null);
     try {
       const starter = getTemplateRequests(newFormTemplate);
-      const created = (await authorizedFetch('/api/forms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newFormTitle.trim() || starter.title,
-          description: starter.description,
-          items: starter.items,
-        }),
-      })) as GoogleForm;
+      const created = await formsClient.createForm({
+        title: newFormTitle.trim() || starter.title,
+        description: starter.description,
+        items: starter.items,
+      });
 
       setShowCreateForm(false);
       setNewFormTitle('');
       setSelectedFormId(created.formId);
       setActiveForm(created);
       setResponses([]);
+      setResponsesTruncated(false);
       setTitleDraft(created.info?.title ?? '');
       setDescriptionDraft(created.info?.description ?? '');
       setActiveTab('editor');
       await loadDriveForms(driveSearch, false);
       notifySuccess(`Created "${created.info?.title || 'New Form'}" in Drive.`);
-    } catch {
-      // Handled in authorizedFetch
+    } catch (err) {
+      handleWorkspaceError(err);
     } finally {
       setCreatingForm(false);
     }
@@ -335,11 +362,11 @@ export function FormsWorkspace() {
   ) => {
     setMutationPending(true);
     try {
-      const result = (await authorizedFetch('/api/forms', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ formId, requests }),
-      })) as { form?: GoogleForm };
+      const result = await formsClient.batchUpdateForm(
+        formId,
+        requests,
+        activeForm?.revisionId
+      );
       if (result.form) {
         setActiveForm(result.form);
         setTitleDraft(result.form.info?.title ?? '');
@@ -349,6 +376,9 @@ export function FormsWorkspace() {
       }
       await loadDriveForms(driveSearch);
       notifySuccess(successMsg);
+    } catch (err) {
+      handleWorkspaceError(err);
+      throw err;
     } finally {
       setMutationPending(false);
       setConfirmState(null);
@@ -386,10 +416,17 @@ export function FormsWorkspace() {
   const handleAddQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeForm) return;
+
+    const validationError = validateQuestionDraft(newQuestionDraft);
+    if (validationError) {
+      setDraftValidationError(validationError);
+      return;
+    }
+    setDraftValidationError(null);
+
     const newItem = draftToGoogleItem(newQuestionDraft);
     const nextIndex = activeForm.items?.length ?? 0;
 
-    setMutationPending(true);
     try {
       await executeBatchUpdate(
         activeForm.formId,
@@ -406,12 +443,19 @@ export function FormsWorkspace() {
       setNewQuestionDraft(EMPTY_QUESTION_DRAFT);
       setShowAddQuestion(false);
     } catch {
-      setMutationPending(false);
+      // Error surfaced via executeBatchUpdate -> handleWorkspaceError
     }
   };
 
   const requestSaveQuestionEdit = (index: number) => {
     if (!activeForm) return;
+    const validationError = validateQuestionDraft(editDraft);
+    if (validationError) {
+      setEditValidationError(validationError);
+      return;
+    }
+    setEditValidationError(null);
+
     const updatedItem = draftToGoogleItem(editDraft);
     setConfirmState({
       title: 'Overwrite existing question?',
@@ -436,28 +480,37 @@ export function FormsWorkspace() {
     });
   };
 
-  const requestMoveQuestion = (fromIndex: number, toIndex: number) => {
+  const moveQuestionDirectly = async (fromIndex: number, toIndex: number) => {
     if (!activeForm || !activeForm.items) return;
-    const itemTitle = activeForm.items[fromIndex]?.title || `Question ${fromIndex + 1}`;
-    setConfirmState({
-      title: 'Reorder question?',
-      description: `Move "${itemTitle}" from position ${fromIndex + 1} to position ${toIndex + 1}?`,
-      confirmLabel: 'Move Question',
-      action: async () => {
-        await executeBatchUpdate(
-          activeForm.formId,
-          [
-            {
-              moveItem: {
-                originalLocation: { index: fromIndex },
-                newLocation: { index: toIndex },
-              },
+    const itemTitle =
+      activeForm.items[fromIndex]?.title || `Question ${fromIndex + 1}`;
+    try {
+      await executeBatchUpdate(
+        activeForm.formId,
+        [
+          {
+            moveItem: {
+              originalLocation: { index: fromIndex },
+              newLocation: { index: toIndex },
             },
-          ],
-          `Moved "${itemTitle}" to position ${toIndex + 1}.`
-        );
-      },
-    });
+          },
+        ],
+        `Moved "${itemTitle}" to position ${toIndex + 1}.`
+      );
+      setEditingIndex((prev) => {
+        if (prev === null) return null;
+        if (prev === fromIndex) return toIndex;
+        if (fromIndex < toIndex && prev > fromIndex && prev <= toIndex) {
+          return prev - 1;
+        }
+        if (fromIndex > toIndex && prev >= toIndex && prev < fromIndex) {
+          return prev + 1;
+        }
+        return prev;
+      });
+    } catch {
+      // Error surfaced via handleWorkspaceError
+    }
   };
 
   const requestDeleteQuestion = (index: number, item: GoogleFormItem) => {
@@ -479,6 +532,11 @@ export function FormsWorkspace() {
           ],
           `Deleted question "${item.title || `Question ${index + 1}`}".`
         );
+        setEditingIndex((prev) => {
+          if (prev === null) return null;
+          if (prev === index) return null;
+          return prev > index ? prev - 1 : prev;
+        });
       },
     });
   };
@@ -495,21 +553,58 @@ export function FormsWorkspace() {
       action: async () => {
         setMutationPending(true);
         try {
-          await authorizedFetch(
-            `/api/drive?fileId=${encodeURIComponent(targetId)}`,
-            { method: 'DELETE' }
-          );
+          await formsClient.trashForm(targetId);
           setActiveForm(null);
           setSelectedFormId(null);
           setResponses([]);
+          setResponsesTruncated(false);
           await loadDriveForms(driveSearch);
           notifySuccess(`Moved "${targetTitle}" to Google Drive Trash.`);
+        } catch (err) {
+          handleWorkspaceError(err);
         } finally {
           setMutationPending(false);
           setConfirmState(null);
         }
       },
     });
+  };
+
+  const hasUnsavedInfoChanges = Boolean(
+    activeForm &&
+      (titleDraft !== (activeForm.info?.title ?? '') ||
+        descriptionDraft !== (activeForm.info?.description ?? '') ||
+        editingIndex !== null)
+  );
+
+  const handleSelectDriveForm = (fileId: string) => {
+    if (fileId === selectedFormId) {
+      setMobileSidebarOpen(false);
+      return;
+    }
+
+    const switchForm = () => {
+      setSelectedFormId(fileId);
+      setMobileSidebarOpen(false);
+      void loadFormDetails(fileId);
+    };
+
+    if (hasUnsavedInfoChanges) {
+      setConfirmState({
+        title: 'Discard unsaved form edits?',
+        description:
+          'You have unsaved edits in the current form. Switching forms will discard your local draft.',
+        confirmLabel: 'Discard & Switch',
+        destructive: true,
+        action: async () => {
+          setConfirmState(null);
+          switchForm();
+        },
+      });
+      return;
+    }
+
+    switchForm();
   };
 
   const questionItems = useMemo(
@@ -545,8 +640,10 @@ export function FormsWorkspace() {
       .replace(/^-|-$/g, '');
     link.href = url;
     link.download = `${slug || 'kangaroo-form'}-responses.csv`;
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleCopyResponderUrl = async () => {
@@ -554,7 +651,13 @@ export function FormsWorkspace() {
     try {
       await navigator.clipboard.writeText(activeForm.responderUri);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2400);
+      if (copyLinkTimerRef.current !== null) {
+        window.clearTimeout(copyLinkTimerRef.current);
+      }
+      copyLinkTimerRef.current = window.setTimeout(
+        () => setCopiedLink(false),
+        2400
+      );
     } catch {
       setCopiedLink(false);
     }
@@ -615,29 +718,86 @@ export function FormsWorkspace() {
         </div>
       </div>
 
+      {/* Non-destructive Session Reconnect Banner (preserves unsaved drafts) */}
+      {!needsAuth && sessionExpired && (
+        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-10">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 border px-4 py-3 text-sm"
+            style={{
+              borderColor: 'var(--warning-border)',
+              backgroundColor: 'var(--warning-surface)',
+              color: 'var(--warning)',
+            }}
+          >
+            <span>
+              Your Google Workspace session expired. Reconnect now without
+              losing your unsaved form drafts.
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleSignIn()}
+              disabled={authLoading}
+              className="min-h-10 shrink-0 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-ink)] disabled:opacity-60"
+            >
+              {authLoading ? 'Reconnecting…' : 'Reconnect Google'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Feedback Banner */}
       {(statusError || statusSuccess) && (
         <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-10">
           {statusError && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-4 border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+              className="flex flex-wrap items-center justify-between gap-4 border px-4 py-3 text-sm font-medium"
+              style={{
+                borderColor: 'var(--danger-border)',
+                backgroundColor: 'var(--danger-surface)',
+                color: 'var(--danger)',
+              }}
             >
-              <span>{statusError}</span>
-              <button
-                type="button"
-                onClick={() => setStatusError(null)}
-                aria-label="Dismiss error"
-                className="p-1 hover:opacity-75"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <span className="min-w-0 flex-1">{statusError}</span>
+              <div className="flex items-center gap-2">
+                {statusConflict && activeForm && (
+                  <button
+                    type="button"
+                    onClick={() => void loadFormDetails(activeForm.formId)}
+                    disabled={formLoading}
+                    className="inline-flex min-h-9 items-center gap-1.5 bg-[var(--accent)] px-3 text-xs font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${formLoading ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>Reload Latest Form</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusError(null);
+                    setStatusConflict(false);
+                  }}
+                  aria-label="Dismiss error"
+                  className="p-1 hover:opacity-75"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           )}
           {statusSuccess && (
             <div
               role="status"
-              className="flex items-center justify-between gap-4 border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+              className="flex items-center justify-between gap-4 border px-4 py-3 text-sm font-medium"
+              style={{
+                borderColor: 'var(--success-border)',
+                backgroundColor: 'var(--success-surface)',
+                color: 'var(--success)',
+              }}
             >
               <span>{statusSuccess}</span>
               <button
@@ -876,11 +1036,7 @@ export function FormsWorkspace() {
                           <li key={file.id}>
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedFormId(file.id);
-                                setMobileSidebarOpen(false);
-                                void loadFormDetails(file.id);
-                              }}
+                              onClick={() => handleSelectDriveForm(file.id)}
                               className={`flex w-full flex-col items-start gap-1 px-3 py-3 text-left transition-colors ${
                                 selected
                                   ? 'bg-[var(--accent)]/12 text-[var(--text)]'
@@ -940,7 +1096,11 @@ export function FormsWorkspace() {
                   {/* Workspace Toolbar & Tabs */}
                   <div className="border border-[var(--line)] bg-[var(--surface-elevated)] p-4 sm:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div className="flex flex-wrap items-center gap-1 bg-[var(--bg)] p-1">
+                      <div
+                        role="tablist"
+                        aria-label="Form workspace sections"
+                        className="flex flex-wrap items-center gap-1 bg-[var(--bg)] p-1"
+                      >
                         {(
                           [
                             { id: 'editor', label: 'Builder & Editor', icon: Edit3 },
@@ -957,7 +1117,10 @@ export function FormsWorkspace() {
                           return (
                             <button
                               key={tab.id}
+                              id={`workspace-tab-${tab.id}`}
                               type="button"
+                              role="tab"
+                              aria-selected={isSelected}
                               onClick={() => setActiveTab(tab.id)}
                               className={`inline-flex min-h-10 items-center gap-2 whitespace-nowrap px-3.5 text-xs font-semibold transition-colors ${
                                 isSelected
@@ -973,6 +1136,19 @@ export function FormsWorkspace() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void loadFormDetails(activeForm.formId)}
+                          disabled={formLoading}
+                          aria-label="Reload latest form revision"
+                          className="inline-flex min-h-10 items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] disabled:opacity-60"
+                        >
+                          <RefreshCw
+                            className={`h-3.5 w-3.5 ${formLoading ? 'animate-spin' : ''}`}
+                            aria-hidden="true"
+                          />
+                          <span>Reload</span>
+                        </button>
                         {activeForm.responderUri && (
                           <a
                             href={activeForm.responderUri}
@@ -987,7 +1163,12 @@ export function FormsWorkspace() {
                         <button
                           type="button"
                           onClick={requestTrashForm}
-                          className="inline-flex min-h-10 items-center gap-1.5 border border-red-500/30 bg-red-500/10 px-3 text-xs font-semibold text-red-400 hover:bg-red-500/20"
+                          className="inline-flex min-h-10 items-center gap-1.5 border px-3 text-xs font-semibold transition-opacity hover:opacity-85"
+                          style={{
+                            borderColor: 'var(--danger-border)',
+                            backgroundColor: 'var(--danger-surface)',
+                            color: 'var(--danger)',
+                          }}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Trash Form</span>
@@ -1085,9 +1266,26 @@ export function FormsWorkspace() {
 
                             <QuestionDraftFields
                               draft={newQuestionDraft}
-                              onChange={setNewQuestionDraft}
+                              onChange={(next) => {
+                                setNewQuestionDraft(next);
+                                if (draftValidationError) {
+                                  setDraftValidationError(
+                                    validateQuestionDraft(next)
+                                  );
+                                }
+                              }}
                               idPrefix="new-q"
                             />
+
+                            {draftValidationError && (
+                              <p
+                                role="alert"
+                                className="text-xs font-semibold"
+                                style={{ color: 'var(--danger)' }}
+                              >
+                                {draftValidationError}
+                              </p>
+                            )}
 
                             <div className="flex justify-end gap-2">
                               <button
@@ -1141,9 +1339,26 @@ export function FormsWorkspace() {
 
                                     <QuestionDraftFields
                                       draft={editDraft}
-                                      onChange={setEditDraft}
+                                      onChange={(next) => {
+                                        setEditDraft(next);
+                                        if (editValidationError) {
+                                          setEditValidationError(
+                                            validateQuestionDraft(next)
+                                          );
+                                        }
+                                      }}
                                       idPrefix={`edit-q-${idx}`}
                                     />
+
+                                    {editValidationError && (
+                                      <p
+                                        role="alert"
+                                        className="text-xs font-semibold"
+                                        style={{ color: 'var(--danger)' }}
+                                      >
+                                        {editValidationError}
+                                      </p>
+                                    )}
 
                                     <div className="flex justify-end gap-2">
                                       <button
@@ -1206,7 +1421,7 @@ export function FormsWorkspace() {
                                         type="button"
                                         disabled={idx === 0 || mutationPending}
                                         onClick={() =>
-                                          requestMoveQuestion(idx, idx - 1)
+                                          void moveQuestionDirectly(idx, idx - 1)
                                         }
                                         aria-label="Move question up"
                                         className="inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--line)] bg-[var(--bg)] text-[var(--text)] disabled:opacity-40"
@@ -1220,7 +1435,7 @@ export function FormsWorkspace() {
                                           mutationPending
                                         }
                                         onClick={() =>
-                                          requestMoveQuestion(idx, idx + 1)
+                                          void moveQuestionDirectly(idx, idx + 1)
                                         }
                                         aria-label="Move question down"
                                         className="inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--line)] bg-[var(--bg)] text-[var(--text)] disabled:opacity-40"
@@ -1232,6 +1447,7 @@ export function FormsWorkspace() {
                                           type="button"
                                           onClick={() => {
                                             setEditingIndex(idx);
+                                            setEditValidationError(null);
                                             setEditDraft(itemToDraft(item));
                                           }}
                                           aria-label="Edit question"
@@ -1247,7 +1463,12 @@ export function FormsWorkspace() {
                                           requestDeleteQuestion(idx, item)
                                         }
                                         aria-label="Delete question"
-                                        className="inline-flex min-h-10 min-w-10 items-center justify-center border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                                        className="inline-flex min-h-10 min-w-10 items-center justify-center border transition-opacity hover:opacity-85"
+                                        style={{
+                                          borderColor: 'var(--danger-border)',
+                                          backgroundColor: 'var(--danger-surface)',
+                                          color: 'var(--danger)',
+                                        }}
                                       >
                                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                       </button>
@@ -1432,52 +1653,27 @@ export function FormsWorkspace() {
                         </div>
                       )}
 
-                      {/* Response Inspector Drawer/Card */}
-                      {inspectedResponse && (
-                        <div className="border border-[var(--accent)] bg-[var(--surface-elevated)] p-5">
-                          <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
-                            <div>
-                              <p className="font-mono text-xs text-[var(--accent)]">
-                                Response {inspectedResponse.responseId}
-                              </p>
-                              <p className="text-xs text-[var(--muted)]">
-                                Submitted{' '}
-                                {formatShortDate(
-                                  inspectedResponse.lastSubmittedTime ||
-                                    inspectedResponse.createTime
-                                )}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setInspectedResponse(null)}
-                              aria-label="Close response inspector"
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--line)]"
-                            >
-                              <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          </div>
-
-                          <dl className="mt-4 space-y-3">
-                            {questionItems.map((q, idx) => (
-                              <div
-                                key={q.itemId || idx}
-                                className="border-b border-[var(--line)] pb-3 last:border-none"
-                              >
-                                <dt className="text-xs font-semibold text-[var(--muted)]">
-                                  {q.title || `Question ${idx + 1}`}
-                                </dt>
-                                <dd className="mt-1 text-sm text-[var(--text)]">
-                                  {extractAnswerText(
-                                    inspectedResponse,
-                                    q.questionItem?.question?.questionId
-                                  ) || 'No answer provided'}
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </div>
+                      {responsesTruncated && (
+                        <p
+                          role="status"
+                          className="border px-4 py-2.5 text-xs font-medium"
+                          style={{
+                            borderColor: 'var(--warning-border)',
+                            backgroundColor: 'var(--warning-surface)',
+                            color: 'var(--warning)',
+                          }}
+                        >
+                          Showing the first 500 responses from Google Forms. Open the
+                          form in Google Forms to view older archived submissions.
+                        </p>
                       )}
+
+                      <ResponseInspectorSheet
+                        response={inspectedResponse}
+                        questionItems={questionItems}
+                        formatDate={formatShortDate}
+                        onClose={() => setInspectedResponse(null)}
+                      />
                     </div>
                   )}
 

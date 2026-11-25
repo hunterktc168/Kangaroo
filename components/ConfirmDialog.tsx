@@ -25,19 +25,54 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     cancelRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !pending) {
+        event.preventDefault();
         onCancel();
+        return;
+      }
+
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      restoreFocusRef.current?.focus();
+    };
   }, [open, pending, onCancel]);
 
   return (
@@ -51,30 +86,50 @@ export function ConfirmDialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => {
             if (!pending) onCancel();
           }}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.98, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 6 }}
-            transition={{ duration: 0.16 }}
+            ref={panelRef}
+            initial={{ opacity: 0, y: 32 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 32 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md border border-[var(--line)] bg-[var(--surface-elevated)] p-6 text-[var(--text)] shadow-xl"
+            className="w-full max-w-md border-t border-[var(--line)] bg-[var(--surface-elevated)] p-6 pb-8 text-[var(--text)] shadow-xl sm:border sm:pb-6"
           >
+            {/* Mobile sheet handle */}
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-4 h-1 w-10 bg-[var(--line)] sm:hidden"
+            />
+
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center border ${
+                  className="flex h-10 w-10 shrink-0 items-center justify-center border"
+                  style={
                     destructive
-                      ? 'border-red-500/40 bg-red-500/10 text-red-500'
-                      : 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]'
-                  }`}
+                      ? {
+                          borderColor: 'var(--danger-border)',
+                          backgroundColor: 'var(--danger-surface)',
+                          color: 'var(--danger)',
+                        }
+                      : {
+                          borderColor: 'var(--line)',
+                          backgroundColor: 'var(--surface)',
+                          color: 'var(--accent)',
+                        }
+                  }
                 >
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                  <AlertTriangle
+                    className="h-5 w-5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </div>
                 <h2
                   id="confirm-dialog-title"
@@ -91,7 +146,7 @@ export function ConfirmDialog({
                 aria-label="Close confirmation dialog"
                 className="inline-flex min-h-10 min-w-10 items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
 
@@ -102,13 +157,13 @@ export function ConfirmDialog({
               {description}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
               <button
                 ref={cancelRef}
                 type="button"
                 onClick={onCancel}
                 disabled={pending}
-                className="min-h-11 border border-[var(--line)] bg-[var(--bg)] px-4 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] disabled:opacity-50"
+                className="min-h-12 w-full border border-[var(--line)] bg-[var(--bg)] px-4 text-xs font-semibold text-[var(--text)] hover:border-[var(--accent)] disabled:opacity-50 sm:min-h-11 sm:w-auto"
               >
                 Cancel
               </button>
@@ -116,13 +171,17 @@ export function ConfirmDialog({
                 type="button"
                 onClick={onConfirm}
                 disabled={pending}
-                className={`min-h-11 px-5 text-xs font-bold transition-colors disabled:opacity-60 ${
+                className="min-h-12 w-full px-5 text-xs font-bold transition-opacity disabled:opacity-60 sm:min-h-11 sm:w-auto"
+                style={
                   destructive
-                    ? 'bg-red-600 text-white hover:bg-red-700'
-                    : 'bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]'
-                }`}
+                    ? { backgroundColor: '#b91c1c', color: '#ffffff' }
+                    : {
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-ink)',
+                      }
+                }
               >
-                {pending ? 'Working...' : confirmLabel}
+                {pending ? 'Working…' : confirmLabel}
               </button>
             </div>
           </motion.div>

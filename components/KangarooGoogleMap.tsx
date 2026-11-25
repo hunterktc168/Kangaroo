@@ -3,13 +3,14 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
+  type KeyboardEvent,
 } from 'react';
 import {
   APILoadingStatus,
-  APIProvider,
   AdvancedMarker,
   ColorScheme,
   InfoWindow,
@@ -34,12 +35,21 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { computeVenueRoute } from '@/lib/maps-service';
+import {
+  formatWalkingDistance,
+  getCategoryShortLabel,
+  type NearbyNightlifeSpot,
+  type PendingRouteRequest,
+  type ResolvedVenuePlace,
+  type RouteOriginPoint,
+  type TravelModeOption,
+} from '@/lib/neighborhood';
 import { VENUE } from '@/lib/venue';
 import { useTheme } from './ThemeProvider';
 import {
   isMapsQuotaError,
   triggerMapsQuotaExceeded,
-  useMapsQuotaExceeded,
 } from './MapsQuotaMonitor';
 
 const ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
@@ -52,25 +62,6 @@ const QUICK_ORIGIN_QUERIES = [
     query: 'Central Market (Phsar Thmei), Phnom Penh, Cambodia',
   },
 ] as const;
-
-type TravelModeOption = 'WALKING' | 'DRIVING' | 'TWO_WHEELER';
-
-interface ResolvedVenuePlace {
-  id: string;
-  displayName: string;
-  formattedAddress: string;
-  location: google.maps.LatLngLiteral;
-  viewport: google.maps.LatLngBounds | null;
-  googleMapsUri: string;
-  categoryLabel: string | null;
-  rating: number | null;
-  userRatingCount: number | null;
-}
-
-interface RouteOriginPoint {
-  label: string;
-  location: google.maps.LatLngLiteral;
-}
 
 interface ComputedRouteSummary {
   distanceMeters: number;
@@ -110,7 +101,7 @@ function buildGoogleMapsDirectionsHref(
 
   const destination = venue
     ? `${venue.location.lat},${venue.location.lng}`
-    : encodeURIComponent(VENUE.fullAddress);
+    : VENUE.fullAddress;
 
   const params = new URLSearchParams({
     api: '1',
@@ -128,7 +119,7 @@ function buildGoogleMapsDirectionsHref(
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-function VenueMapFallbackCard({ reason }: { reason: string }) {
+export function VenueMapFallbackCard({ reason }: { reason: string }) {
   return (
     <div className="flex h-[340px] flex-col justify-between border border-[var(--line)] bg-[var(--surface)] p-6 sm:h-[400px]">
       <div className="flex items-start justify-between gap-4">
@@ -161,20 +152,114 @@ function VenueMapFallbackCard({ reason }: { reason: string }) {
   );
 }
 
-function InteractiveVenueMapInner({
-  onVenueResolved,
+function NeighborhoodSpotMarker({
+  spot,
+  isSelected,
+  onSelect,
+  onWalkToVenue,
 }: {
-  onVenueResolved?: (venue: ResolvedVenuePlace) => void;
+  spot: NearbyNightlifeSpot;
+  isSelected: boolean;
+  onSelect: (spotId: string | null) => void;
+  onWalkToVenue: (spot: NearbyNightlifeSpot) => void;
 }) {
+  const [markerRef, marker] = useAdvancedMarkerRef();
+
+  return (
+    <>
+      <AdvancedMarker
+        ref={markerRef}
+        position={spot.location}
+        title={spot.displayName}
+        zIndex={isSelected ? 25 : 10}
+        onClick={() => onSelect(isSelected ? null : spot.id)}
+      >
+        <Pin
+          background={isSelected ? '#d8f36a' : '#232329'}
+          borderColor={isSelected ? '#171315' : '#f4f0e8'}
+          glyphColor={isSelected ? '#171315' : '#d8f36a'}
+          scale={isSelected ? 1.1 : 0.88}
+        />
+      </AdvancedMarker>
+
+      {isSelected && marker && (
+        <InfoWindow
+          anchor={marker}
+          maxWidth={270}
+          onCloseClick={() => onSelect(null)}
+        >
+          <div className="space-y-1.5 p-0.5 text-[#171315]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#be3012]">
+              {getCategoryShortLabel(spot.guideCategory)}
+            </p>
+            <p className="text-sm font-bold leading-tight">{spot.displayName}</p>
+            <p className="text-xs leading-snug text-[#4e4643]">
+              {spot.address}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#4e4643]">
+              <span>{formatWalkingDistance(spot.distanceMeters)}</span>
+              {spot.rating !== null && (
+                <span className="inline-flex items-center gap-1 font-semibold text-[#171315]">
+                  <Star
+                    className="h-3.5 w-3.5 fill-[#fe5330] text-[#fe5330]"
+                    aria-hidden="true"
+                  />
+                  <span>{spot.rating.toFixed(1)}</span>
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onWalkToVenue(spot)}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#be3012] underline hover:text-[#171315]"
+              >
+                <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Walk to No. 58</span>
+              </button>
+              <a
+                href={spot.googleMapsUri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#4e4643] underline hover:text-[#171315]"
+              >
+                <span>Google Maps</span>
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </InfoWindow>
+      )}
+    </>
+  );
+}
+
+export interface KangarooGoogleMapProps {
+  venuePlace: ResolvedVenuePlace | null;
+  venueLookupError: string | null;
+  nearbySpots: NearbyNightlifeSpot[];
+  selectedSpotId: string | null;
+  onSelectSpot: (spotId: string | null) => void;
+  pendingRouteRequest: PendingRouteRequest | null;
+  onWalkFromSpot: (spot: NearbyNightlifeSpot) => void;
+}
+
+export function KangarooGoogleMap({
+  venuePlace,
+  venueLookupError,
+  nearbySpots,
+  selectedSpotId,
+  onSelectSpot,
+  pendingRouteRequest,
+  onWalkFromSpot,
+}: KangarooGoogleMapProps) {
   const { theme } = useTheme();
   const loadingStatus = useApiLoadingStatus();
   const map = useMap();
   const placesLib = useMapsLibrary('places');
   const routesLib = useMapsLibrary('routes');
 
-  const [venuePlace, setVenuePlace] = useState<ResolvedVenuePlace | null>(null);
-  const [venueLookupError, setVenueLookupError] = useState<string | null>(null);
-  const [infoOpen, setInfoOpen] = useState(true);
+  const [venueInfoOpen, setVenueInfoOpen] = useState(true);
   const [venueMarkerRef, venueMarker] = useAdvancedMarkerRef();
 
   // Route & Autocomplete state
@@ -183,6 +268,7 @@ function InteractiveVenueMapInner({
     google.maps.places.AutocompleteSuggestion[]
   >([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const [activeOrigin, setActiveOrigin] = useState<RouteOriginPoint | null>(
     null
   );
@@ -197,98 +283,21 @@ function InteractiveVenueMapInner({
   const sessionTokenRef =
     useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const autocompleteTimerRef = useRef<number | null>(null);
+  const autocompleteReqIdRef = useRef(0);
+  const routeReqIdRef = useRef(0);
+  const comboboxRef = useRef<HTMLDivElement | null>(null);
   const polylinesRef = useRef<google.maps.Polyline[]>([]);
+  const handledNonceRef = useRef<number>(0);
+
+  const selectedSpot = useMemo(
+    () => nearbySpots.find((spot) => spot.id === selectedSpotId) ?? null,
+    [nearbySpots, selectedSpotId]
+  );
 
   const clearPolylines = useCallback(() => {
     polylinesRef.current.forEach((polyline) => polyline.setMap(null));
     polylinesRef.current = [];
   }, []);
-
-  // Resolve Kangaroo Bar strictly from Google Maps Platform Places API (New)
-  useEffect(() => {
-    if (!placesLib || venuePlace) return;
-
-    let cancelled = false;
-
-    const resolveVenue = async () => {
-      const queries = [
-        'Kangaroo Bar, Street 136, Phnom Penh, Cambodia',
-        'No. 58, Street 136, Phnom Penh, Cambodia',
-      ];
-
-      const fields = [
-        'id',
-        'displayName',
-        'formattedAddress',
-        'location',
-        'viewport',
-        'googleMapsURI',
-        'primaryTypeDisplayName',
-        'rating',
-        'userRatingCount',
-      ];
-
-      for (const textQuery of queries) {
-        try {
-          const response = await placesLib.Place.searchByText({
-            textQuery,
-            fields,
-            language: 'en',
-            region: 'kh',
-            maxResultCount: 1,
-            internalUsageAttributionIds: [ATTRIBUTION_ID],
-          });
-
-          const match = response.places?.[0];
-          if (match?.location && !cancelled) {
-            const resolved: ResolvedVenuePlace = {
-              id: match.id ?? '',
-              displayName: match.displayName ?? VENUE.name,
-              formattedAddress: match.formattedAddress ?? VENUE.fullAddress,
-              location: {
-                lat: match.location.lat(),
-                lng: match.location.lng(),
-              },
-              viewport: match.viewport ?? null,
-              googleMapsUri: match.googleMapsURI ?? VENUE.mapsUrl,
-              categoryLabel: match.primaryTypeDisplayName ?? null,
-              rating: typeof match.rating === 'number' ? match.rating : null,
-              userRatingCount:
-                typeof match.userRatingCount === 'number'
-                  ? match.userRatingCount
-                  : null,
-            };
-            setVenuePlace(resolved);
-            setVenueLookupError(null);
-            onVenueResolved?.(resolved);
-            return;
-          }
-        } catch (err) {
-          if (isMapsQuotaError(err)) {
-            triggerMapsQuotaExceeded();
-          }
-          if (!cancelled) {
-            setVenueLookupError(
-              'Unable to resolve live venue coordinates right now.'
-            );
-          }
-          return;
-        }
-      }
-
-      if (!cancelled) {
-        setVenueLookupError(
-          'Venue location could not be matched on Google Maps.'
-        );
-      }
-    };
-
-    void resolveVenue();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [placesLib, venuePlace, onVenueResolved]);
 
   // Cleanup route polylines and debounce timer on unmount
   useEffect(() => {
@@ -300,6 +309,52 @@ function InteractiveVenueMapInner({
     };
   }, [clearPolylines]);
 
+  // Pan map gently when a NightlifeGuide spot is selected
+  useEffect(() => {
+    if (!map || !selectedSpot) return;
+    map.panTo(selectedSpot.location);
+  }, [map, selectedSpot]);
+
+  // Dismiss autocomplete popover when clicking outside the combobox
+  useEffect(() => {
+    if (suggestions.length === 0) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        comboboxRef.current &&
+        !comboboxRef.current.contains(event.target as Node)
+      ) {
+        setSuggestions([]);
+        setActiveSuggestionIndex(-1);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [suggestions.length]);
+
+  const drawRouteOnMap = useCallback(
+    (primaryRoute: google.maps.routes.Route) => {
+      if (!map) return;
+      clearPolylines();
+      const newPolylines = primaryRoute.createPolylines();
+      newPolylines.forEach((polyline) => {
+        polyline.setOptions({
+          strokeColor: '#fe5330',
+          strokeOpacity: 0.92,
+          strokeWeight: 5,
+        });
+        polyline.setMap(map);
+      });
+      polylinesRef.current = newPolylines;
+
+      if (primaryRoute.viewport) {
+        map.fitBounds(primaryRoute.viewport, 48);
+      }
+    },
+    [map, clearPolylines]
+  );
+
   const computeRoute = useCallback(
     async (origin: RouteOriginPoint, mode: TravelModeOption) => {
       if (!routesLib || !venuePlace) {
@@ -307,45 +362,28 @@ function InteractiveVenueMapInner({
         return;
       }
 
+      const reqId = ++routeReqIdRef.current;
       clearPolylines();
       setRouteError(null);
       setRouteLoading(true);
 
       try {
-        const response = await routesLib.Route.computeRoutes({
-          origin: origin.location,
-          destination: venuePlace.location,
-          travelMode: mode,
-          fields: ['path', 'distanceMeters', 'durationMillis', 'viewport'],
-          language: 'en',
-          region: 'kh',
-          internalUsageAttributionIds: [ATTRIBUTION_ID],
-        });
+        const primaryRoute = await computeVenueRoute(
+          routesLib,
+          origin,
+          venuePlace.location,
+          mode
+        );
 
-        const primaryRoute = response.routes?.[0];
+        if (reqId !== routeReqIdRef.current) return;
+
         if (!primaryRoute) {
           setRouteSummary(null);
           setRouteError('No route found between those points.');
           return;
         }
 
-        if (map) {
-          const newPolylines = primaryRoute.createPolylines();
-          newPolylines.forEach((polyline) => {
-            polyline.setOptions({
-              strokeColor: '#fe5330',
-              strokeOpacity: 0.92,
-              strokeWeight: 5,
-            });
-            polyline.setMap(map);
-          });
-          polylinesRef.current = newPolylines;
-
-          if (primaryRoute.viewport) {
-            map.fitBounds(primaryRoute.viewport, 48);
-          }
-        }
-
+        drawRouteOnMap(primaryRoute);
         setRouteSummary({
           distanceMeters: primaryRoute.distanceMeters ?? 0,
           durationMillis: primaryRoute.durationMillis ?? 0,
@@ -356,45 +394,139 @@ function InteractiveVenueMapInner({
         if (isMapsQuotaError(err)) {
           triggerMapsQuotaExceeded();
         }
+        if (reqId !== routeReqIdRef.current) return;
         setRouteSummary(null);
         setRouteError(
           'Unable to calculate route right now. Try opening directions in Google Maps.'
         );
       } finally {
-        setRouteLoading(false);
+        if (reqId === routeReqIdRef.current) {
+          setRouteLoading(false);
+        }
       }
     },
-    [routesLib, venuePlace, clearPolylines, map]
+    [routesLib, venuePlace, clearPolylines, drawRouteOnMap]
   );
 
+  // Trigger route preview when initiated from a NightlifeGuide spot card
+  useEffect(() => {
+    if (
+      !pendingRouteRequest ||
+      pendingRouteRequest.nonce === handledNonceRef.current ||
+      !map ||
+      !routesLib ||
+      !venuePlace
+    ) {
+      return;
+    }
+
+    handledNonceRef.current = pendingRouteRequest.nonce;
+    const reqId = ++routeReqIdRef.current;
+    let cancelled = false;
+
+    const runIncomingRoute = async () => {
+      clearPolylines();
+      await Promise.resolve();
+      if (cancelled || reqId !== routeReqIdRef.current) return;
+
+      setOriginQuery(pendingRouteRequest.origin.label);
+      setActiveOrigin(pendingRouteRequest.origin);
+      setTravelMode(pendingRouteRequest.travelMode);
+      setRouteError(null);
+      setRouteLoading(true);
+
+      try {
+        const primaryRoute = await computeVenueRoute(
+          routesLib,
+          pendingRouteRequest.origin,
+          venuePlace.location,
+          pendingRouteRequest.travelMode
+        );
+
+        if (cancelled || reqId !== routeReqIdRef.current) return;
+
+        if (!primaryRoute) {
+          setRouteSummary(null);
+          setRouteError('No route found between those points.');
+          return;
+        }
+
+        drawRouteOnMap(primaryRoute);
+        setRouteSummary({
+          distanceMeters: primaryRoute.distanceMeters ?? 0,
+          durationMillis: primaryRoute.durationMillis ?? 0,
+          travelMode: pendingRouteRequest.travelMode,
+          originLabel: pendingRouteRequest.origin.label,
+        });
+      } catch (err) {
+        if (isMapsQuotaError(err)) {
+          triggerMapsQuotaExceeded();
+        }
+        if (!cancelled && reqId === routeReqIdRef.current) {
+          setRouteSummary(null);
+          setRouteError(
+            'Unable to calculate route right now. Try opening directions in Google Maps.'
+          );
+        }
+      } finally {
+        if (!cancelled && reqId === routeReqIdRef.current) {
+          setRouteLoading(false);
+        }
+      }
+    };
+
+    void runIncomingRoute();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingRouteRequest, map, routesLib, venuePlace, clearPolylines, drawRouteOnMap]);
+
+  const cancelPendingAutocomplete = useCallback(() => {
+    autocompleteReqIdRef.current += 1;
+    if (autocompleteTimerRef.current !== null) {
+      window.clearTimeout(autocompleteTimerRef.current);
+      autocompleteTimerRef.current = null;
+    }
+    setSuggestionsLoading(false);
+    setSuggestions([]);
+    setActiveSuggestionIndex(-1);
+  }, []);
+
   const handleClearRoute = useCallback(() => {
+    routeReqIdRef.current += 1;
+    cancelPendingAutocomplete();
     clearPolylines();
     setActiveOrigin(null);
     setRouteSummary(null);
     setRouteError(null);
+    setRouteLoading(false);
     setOriginQuery('');
-    setSuggestions([]);
     if (map && venuePlace) {
       map.panTo(venuePlace.location);
       map.setZoom(16);
-      setInfoOpen(true);
+      setVenueInfoOpen(true);
     }
-  }, [clearPolylines, map, venuePlace]);
+  }, [cancelPendingAutocomplete, clearPolylines, map, venuePlace]);
 
   const handleResetView = useCallback(() => {
+    onSelectSpot(null);
     if (!map || !venuePlace) return;
     map.panTo(venuePlace.location);
     map.setZoom(16);
-    setInfoOpen(true);
-  }, [map, venuePlace]);
+    setVenueInfoOpen(true);
+  }, [map, venuePlace, onSelectSpot]);
 
   const handleOriginInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
     setOriginQuery(nextValue);
     setRouteError(null);
+    setActiveSuggestionIndex(-1);
 
+    const reqId = ++autocompleteReqIdRef.current;
     if (autocompleteTimerRef.current !== null) {
       window.clearTimeout(autocompleteTimerRef.current);
+      autocompleteTimerRef.current = null;
     }
 
     if (!placesLib || nextValue.trim().length < 2) {
@@ -429,14 +561,19 @@ function InteractiveVenueMapInner({
           await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(
             request
           );
+        if (reqId !== autocompleteReqIdRef.current) return;
         setSuggestions(res.suggestions ?? []);
       } catch (err) {
         if (isMapsQuotaError(err)) {
           triggerMapsQuotaExceeded();
         }
-        setSuggestions([]);
+        if (reqId === autocompleteReqIdRef.current) {
+          setSuggestions([]);
+        }
       } finally {
-        setSuggestionsLoading(false);
+        if (reqId === autocompleteReqIdRef.current) {
+          setSuggestionsLoading(false);
+        }
       }
     }, 220);
   };
@@ -446,13 +583,16 @@ function InteractiveVenueMapInner({
   ) => {
     if (!placesLib || !suggestion.placePrediction) return;
 
+    cancelPendingAutocomplete();
+    const reqId = ++routeReqIdRef.current;
+
     try {
       const place = suggestion.placePrediction.toPlace();
       await place.fetchFields({
         fields: ['displayName', 'formattedAddress', 'location'],
       });
+      if (reqId !== routeReqIdRef.current) return;
       sessionTokenRef.current = null;
-      setSuggestions([]);
 
       if (!place.location) {
         setRouteError('Selected place has no map coordinates.');
@@ -480,14 +620,43 @@ function InteractiveVenueMapInner({
       if (isMapsQuotaError(err)) {
         triggerMapsQuotaExceeded();
       }
-      setRouteError('Could not load details for that starting point.');
+      if (reqId === routeReqIdRef.current) {
+        setRouteError('Could not load details for that starting point.');
+      }
+    }
+  };
+
+  const handleOriginKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (suggestions.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestionIndex((prev) =>
+        prev < suggestions.length - 1 ? prev + 1 : 0
+      );
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestionIndex((prev) =>
+        prev > 0 ? prev - 1 : suggestions.length - 1
+      );
+    } else if (event.key === 'Enter' && activeSuggestionIndex >= 0) {
+      const targetSuggestion = suggestions[activeSuggestionIndex];
+      if (targetSuggestion) {
+        event.preventDefault();
+        void handleSelectSuggestion(targetSuggestion);
+      }
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setSuggestions([]);
+      setActiveSuggestionIndex(-1);
     }
   };
 
   const handleQuickOrigin = async (label: string, query: string) => {
     if (!placesLib) return;
+    cancelPendingAutocomplete();
+    const reqId = ++routeReqIdRef.current;
     setRouteError(null);
-    setSuggestions([]);
     setRouteLoading(true);
 
     try {
@@ -499,6 +668,8 @@ function InteractiveVenueMapInner({
         maxResultCount: 1,
         internalUsageAttributionIds: [ATTRIBUTION_ID],
       });
+
+      if (reqId !== routeReqIdRef.current) return;
 
       const match = res.places?.[0];
       if (!match?.location) {
@@ -519,11 +690,13 @@ function InteractiveVenueMapInner({
       setActiveOrigin(origin);
       await computeRoute(origin, travelMode);
     } catch (err) {
-      setRouteLoading(false);
       if (isMapsQuotaError(err)) {
         triggerMapsQuotaExceeded();
       }
-      setRouteError(`Unable to load directions from ${label}.`);
+      if (reqId === routeReqIdRef.current) {
+        setRouteLoading(false);
+        setRouteError(`Unable to load directions from ${label}.`);
+      }
     }
   };
 
@@ -533,8 +706,8 @@ function InteractiveVenueMapInner({
       return;
     }
 
+    cancelPendingAutocomplete();
     setRouteError(null);
-    setSuggestions([]);
     setLocatingUser(true);
 
     navigator.geolocation.getCurrentPosition(
@@ -624,39 +797,67 @@ function InteractiveVenueMapInner({
             internalUsageAttributionIds={[ATTRIBUTION_ID]}
             className="h-full w-full"
           >
+            {/* Primary Kangaroo Bar Pin */}
             <AdvancedMarker
               ref={venueMarkerRef}
               position={venuePlace.location}
               title={venuePlace.displayName}
-              onClick={() => setInfoOpen((prev) => !prev)}
+              zIndex={30}
+              onClick={() => {
+                onSelectSpot(null);
+                setVenueInfoOpen((prev) => !prev);
+              }}
             >
               <Pin
                 background="#fe5330"
                 borderColor="#171315"
                 glyphColor="#fff8f1"
-                scale={1.15}
+                scale={1.2}
               />
             </AdvancedMarker>
 
-            {activeOrigin && (
-              <AdvancedMarker
-                position={activeOrigin.location}
-                title={activeOrigin.label}
-              >
-                <Pin
-                  background="#171315"
-                  borderColor="#fe5330"
-                  glyphColor="#f6eddb"
-                  scale={0.95}
-                />
-              </AdvancedMarker>
-            )}
+            {/* Filtered Street 136 Guide Pins */}
+            {nearbySpots.map((spot) => (
+              <NeighborhoodSpotMarker
+                key={spot.id}
+                spot={spot}
+                isSelected={selectedSpotId === spot.id}
+                onSelect={(nextId) => {
+                  if (nextId !== null) {
+                    setVenueInfoOpen(false);
+                  }
+                  onSelectSpot(nextId);
+                }}
+                onWalkToVenue={onWalkFromSpot}
+              />
+            ))}
 
-            {infoOpen && venueMarker && (
+            {/* Custom Route Origin Pin (when distinct from a nearby spot pin) */}
+            {activeOrigin &&
+              !nearbySpots.some(
+                (spot) =>
+                  spot.location.lat === activeOrigin.location.lat &&
+                  spot.location.lng === activeOrigin.location.lng
+              ) && (
+                <AdvancedMarker
+                  position={activeOrigin.location}
+                  title={activeOrigin.label}
+                  zIndex={22}
+                >
+                  <Pin
+                    background="#171315"
+                    borderColor="#fe5330"
+                    glyphColor="#f6eddb"
+                    scale={0.95}
+                  />
+                </AdvancedMarker>
+              )}
+
+            {venueInfoOpen && !selectedSpot && venueMarker && (
               <InfoWindow
                 anchor={venueMarker}
                 maxWidth={260}
-                onCloseClick={() => setInfoOpen(false)}
+                onCloseClick={() => setVenueInfoOpen(false)}
               >
                 <div className="space-y-1.5 p-0.5 text-[#171315]">
                   <p className="text-sm font-bold leading-tight">
@@ -736,7 +937,7 @@ function InteractiveVenueMapInner({
 
         {/* Starting Point Search + Use My Location */}
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+          <div ref={comboboxRef} className="relative flex-1">
             <label htmlFor="route-origin-input" className="sr-only">
               Starting hotel, landmark, or street in Phnom Penh
             </label>
@@ -747,21 +948,45 @@ function InteractiveVenueMapInner({
             <input
               id="route-origin-input"
               type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={suggestions.length > 0}
+              aria-controls="route-origin-suggestions"
+              aria-activedescendant={
+                activeSuggestionIndex >= 0
+                  ? `route-origin-option-${activeSuggestionIndex}`
+                  : undefined
+              }
               value={originQuery}
               onChange={handleOriginInputChange}
+              onKeyDown={handleOriginKeyDown}
               placeholder="Starting hotel, landmark, or street…"
               autoComplete="off"
-              className="min-h-11 w-full border border-[var(--line)] bg-[var(--bg)] pl-9 pr-9 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:text-sm"
+              className="min-h-11 w-full border border-[var(--line)] bg-[var(--bg)] pl-9 pr-10 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:text-sm"
             />
-            {suggestionsLoading && (
+            {suggestionsLoading ? (
               <Loader2
                 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--muted)]"
                 aria-hidden="true"
               />
-            )}
+            ) : originQuery.length > 0 ? (
+              <button
+                type="button"
+                aria-label="Clear starting location"
+                onClick={() => {
+                  cancelPendingAutocomplete();
+                  setOriginQuery('');
+                  setRouteError(null);
+                }}
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
 
             {suggestions.length > 0 && (
               <ul
+                id="route-origin-suggestions"
                 role="listbox"
                 aria-label="Place suggestions"
                 className="absolute left-0 right-0 top-full z-20 max-h-56 overflow-y-auto border border-t-0 border-[var(--line)] bg-[var(--bg)] shadow-lg"
@@ -769,12 +994,19 @@ function InteractiveVenueMapInner({
                 {suggestions.map((suggestion, index) => {
                   const text = suggestion.placePrediction?.text?.text;
                   if (!text) return null;
+                  const isHighlighted = activeSuggestionIndex === index;
                   return (
-                    <li key={`${text}-${index}`}>
+                    <li key={`${text}-${index}`} role="presentation">
                       <button
+                        id={`route-origin-option-${index}`}
                         type="button"
+                        role="option"
+                        aria-selected={isHighlighted}
+                        onMouseEnter={() => setActiveSuggestionIndex(index)}
                         onClick={() => void handleSelectSuggestion(suggestion)}
-                        className="flex min-h-11 w-full items-center gap-2 border-b border-[var(--line)] px-3 py-2 text-left text-xs text-[var(--text)] transition-colors last:border-b-0 hover:bg-[var(--surface)]"
+                        className={`flex min-h-11 w-full items-center gap-2 border-b border-[var(--line)] px-3 py-2 text-left text-xs text-[var(--text)] transition-colors last:border-b-0 hover:bg-[var(--surface)] ${
+                          isHighlighted ? 'bg-[var(--surface)]' : ''
+                        }`}
                       >
                         <MapPin
                           className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
@@ -875,7 +1107,8 @@ function InteractiveVenueMapInner({
         {routeError && (
           <p
             role="status"
-            className="mt-3 border-t border-[var(--line)] pt-3 text-xs text-[var(--accent)]"
+            className="mt-3 border-t border-[var(--line)] pt-3 text-xs font-medium"
+            style={{ color: 'var(--danger)' }}
           >
             {routeError}
           </p>
@@ -908,48 +1141,3 @@ function InteractiveVenueMapInner({
     </div>
   );
 }
-
-export function KangarooGoogleMap({
-  apiKey,
-  onVenueResolved,
-}: {
-  apiKey?: string;
-  onVenueResolved?: (venue: ResolvedVenuePlace) => void;
-}) {
-  const quotaExceeded = useMapsQuotaExceeded();
-  const runtimeGlobalKey =
-    typeof globalThis !== 'undefined'
-      ? (globalThis as { GOOGLE_MAPS_API_KEY?: string }).GOOGLE_MAPS_API_KEY
-      : undefined;
-
-  const resolvedApiKey =
-    apiKey ||
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    runtimeGlobalKey ||
-    '';
-
-  if (quotaExceeded) {
-    return (
-      <VenueMapFallbackCard reason="Live Google Maps quota has been reached for this preview. Use the Google Maps link below to open directions directly." />
-    );
-  }
-
-  if (!resolvedApiKey) {
-    return (
-      <VenueMapFallbackCard reason="Google Maps API key is not configured in this environment yet. Use the direct Google Maps link below for live directions." />
-    );
-  }
-
-  return (
-    <APIProvider
-      apiKey={resolvedApiKey}
-      language="en"
-      region="KH"
-      libraries={['places', 'marker', 'routes']}
-    >
-      <InteractiveVenueMapInner onVenueResolved={onVenueResolved} />
-    </APIProvider>
-  );
-}
-
-export type { ResolvedVenuePlace };

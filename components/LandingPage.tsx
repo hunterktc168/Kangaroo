@@ -9,11 +9,12 @@ import {
 } from 'lucide-react';
 import { VENUE } from '@/lib/venue';
 import { DrinkMenuSection } from './DrinkMenuSection';
+import { GallerySection } from './GallerySection';
 import { Header } from './Header';
 import { KangarooMark } from './KangarooMark';
 import { LiveVenueStatus } from './LiveVenueStatus';
-import { LocationSection } from './LocationSection';
 import { ResilientPhoto } from './ResilientPhoto';
+import { Street136NeighborhoodHub } from './Street136NeighborhoodHub';
 
 const TICKER_ITEMS = [
   'Kangaroo Bar',
@@ -391,8 +392,11 @@ export function LandingPage({ mapsApiKey }: { mapsApiKey?: string }) {
           </div>
         </section>
 
-        {/* 03. Find Us + Interactive Google Map & Copy Address */}
-        <LocationSection mapsApiKey={mapsApiKey} />
+        {/* 03. After Dark Lightbox Photo Gallery */}
+        <GallerySection />
+
+        {/* 04. Street 136 Nightlife Guide + 05. Find Us Interactive Google Map */}
+        <Street136NeighborhoodHub mapsApiKey={mapsApiKey} />
 
         {/* Closing Callout */}
         <section
@@ -472,6 +476,18 @@ export function LandingPage({ mapsApiKey }: { mapsApiKey?: string }) {
                 className="py-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
               >
                 Hours &amp; Drinks
+              </a>
+              <a
+                href="#gallery"
+                className="py-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
+              >
+                Gallery
+              </a>
+              <a
+                href="#nightlife-guide"
+                className="py-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
+              >
+                Street 136
               </a>
               <a
                 href="#find-us"

@@ -10,10 +10,10 @@ import { useTheme } from './ThemeProvider';
 import { VENUE } from '@/lib/venue';
 
 const NAV_LINKS = [
-  { label: 'The Bar', href: '/#about' },
-  { label: 'Hours & Drinks', href: '/#hours-drinks' },
+  { label: 'Essentials', href: '/#hours-drinks' },
+  { label: 'Gallery', href: '/#gallery' },
+  { label: 'Street 136', href: '/#nightlife-guide' },
   { label: 'Find Us', href: '/#find-us' },
-  { label: 'Contact', href: '/#contact' },
   { label: 'Forms', href: '/forms' },
 ] as const;
 
@@ -23,6 +23,7 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -37,6 +38,28 @@ export function Header() {
       if (event.key === 'Escape') {
         setMenuOpen(false);
         menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'Tab' && drawerRef.current) {
+        const focusable = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !drawerRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !drawerRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -143,6 +166,7 @@ export function Header() {
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            ref={drawerRef}
             id="mobile-nav-drawer"
             role="dialog"
             aria-modal="true"

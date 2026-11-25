@@ -2,12 +2,46 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Wine, X } from 'lucide-react';
+import { Beer, CupSoda, Martini, Search, X } from 'lucide-react';
 import {
   DRINK_CATEGORIES,
   VENUE,
   type DrinkCategory,
+  type DrinkHighlight,
 } from '@/lib/venue';
+
+function CategoryIcon({
+  category,
+}: {
+  category: DrinkHighlight['category'];
+}) {
+  switch (category) {
+    case 'Draught & Beer':
+      return (
+        <Beer
+          className="h-4 w-4 shrink-0 text-[var(--accent)]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      );
+    case 'Cocktails & Mixers':
+      return (
+        <Martini
+          className="h-4 w-4 shrink-0 text-[var(--accent)]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      );
+    case 'Zero-Proof':
+      return (
+        <CupSoda
+          className="h-4 w-4 shrink-0 text-[var(--accent)]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      );
+  }
+}
 
 export function DrinkMenuSection() {
   const [activeCategory, setActiveCategory] = useState<DrinkCategory>('All');
@@ -22,7 +56,8 @@ export function DrinkMenuSection() {
         normalizedQuery.length === 0 ||
         drink.title.toLowerCase().includes(normalizedQuery) ||
         drink.detail.toLowerCase().includes(normalizedQuery) ||
-        drink.category.toLowerCase().includes(normalizedQuery);
+        drink.category.toLowerCase().includes(normalizedQuery) ||
+        drink.tag.toLowerCase().includes(normalizedQuery);
       return matchesCategory && matchesQuery;
     });
   }, [activeCategory, query]);
@@ -57,9 +92,10 @@ export function DrinkMenuSection() {
           })}
         </div>
 
-        <div className="relative min-w-[190px]">
+        <div className="relative min-w-[200px]">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+            strokeWidth={1.75}
             aria-hidden="true"
           />
           <input
@@ -68,7 +104,7 @@ export function DrinkMenuSection() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter drinks..."
             aria-label="Filter drinks by name or style"
-            className="min-h-10 w-full border border-[var(--line)] bg-[var(--bg)] pl-9 pr-8 text-xs text-[var(--text)] placeholder:text-[var(--muted)]"
+            className="min-h-10 w-full border border-[var(--line)] bg-[var(--bg)] pl-9 pr-8 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
           />
           {query && (
             <button
@@ -77,18 +113,22 @@ export function DrinkMenuSection() {
               aria-label="Clear drink filter"
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--muted)] hover:text-[var(--text)]"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Filtered Results */}
+      {/* Tactile 1px-Divided Menu Ledger */}
       {filteredDrinks.length === 0 ? (
         <div className="flex flex-col items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)] px-6 py-12 text-center">
-          <Wine className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
+          <Martini
+            className="h-6 w-6 text-[var(--accent)]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <p className="mt-3 text-sm font-semibold text-[var(--text)]">
-            No drinks match &ldquo;{query}&rdquo;
+            No pours match &ldquo;{query}&rdquo;
           </p>
           <p className="mt-1 text-xs text-[var(--muted)]">
             Try switching categories or clearing your filter.
@@ -105,46 +145,47 @@ export function DrinkMenuSection() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AnimatePresence mode="popLayout">
+        <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] bg-[var(--surface-elevated)]">
+          <AnimatePresence initial={false}>
             {filteredDrinks.map((drink) => (
-              <motion.article
+              <motion.li
                 key={drink.index}
-                layout
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
+                layout="position"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="flex flex-col justify-between border border-[var(--line)] bg-[var(--surface-elevated)] p-5"
+                className="group flex flex-col justify-between gap-4 px-5 py-5 transition-colors hover:bg-[var(--surface)]/55 sm:flex-row sm:items-baseline"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-semibold text-[var(--accent)]">
-                      {drink.index} · {drink.category}
-                    </span>
-                    <Wine
-                      className="h-4 w-4 text-[var(--muted)]"
-                      aria-hidden="true"
-                    />
+                <div className="flex items-start gap-4">
+                  <span className="pt-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--accent)]">
+                    {drink.index}
+                  </span>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <CategoryIcon category={drink.category} />
+                      <h3 className="text-base font-bold tracking-tight text-[var(--text)]">
+                        {drink.title}
+                      </h3>
+                    </div>
+                    <p className="max-w-lg text-sm leading-relaxed text-[var(--muted)]">
+                      {drink.detail}
+                    </p>
                   </div>
-                  <h3 className="mt-3 text-base font-bold text-[var(--text)]">
-                    {drink.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-                    {drink.detail}
-                  </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-xs">
-                  <span className="font-mono font-semibold tabular-nums text-[var(--text)]">
+                <div className="flex shrink-0 items-baseline justify-between gap-4 pl-8 sm:flex-col sm:items-end sm:gap-1 sm:pl-0">
+                  <span className="font-mono text-sm font-bold tabular-nums text-[var(--text)]">
                     {drink.priceRange}
                   </span>
-                  <span className="text-[var(--muted)]">{drink.tag}</span>
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                    {drink.tag}
+                  </span>
                 </div>
-              </motion.article>
+              </motion.li>
             ))}
           </AnimatePresence>
-        </div>
+        </ul>
       )}
     </div>
   );

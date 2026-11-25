@@ -103,7 +103,7 @@ export function MapsQuotaMonitor({ children }: { children: ReactNode }) {
       {quotaExceeded && (
         <div
           role="alert"
-          className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm"
+          className="sticky top-0 z-50 border-b border-[var(--warning-border)] bg-[var(--warning-surface)] px-4 py-2.5 text-center text-xs text-[var(--warning)] shadow-sm md:text-sm"
         >
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
@@ -111,7 +111,7 @@ export function MapsQuotaMonitor({ children }: { children: ReactNode }) {
               href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-amber-950 underline hover:text-amber-800"
+              className="font-semibold underline hover:opacity-80"
             >
               maps developer site
             </a>{' '}

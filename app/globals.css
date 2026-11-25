@@ -18,6 +18,15 @@
   --logo-eye: #fbf8f3;
   --logo-smile: #171618;
   --logo-bar: #6b8716;
+  --danger: #a61d1d;
+  --danger-surface: rgba(166, 29, 29, 0.08);
+  --danger-border: rgba(166, 29, 29, 0.32);
+  --success: #166534;
+  --success-surface: rgba(22, 101, 52, 0.08);
+  --success-border: rgba(22, 101, 52, 0.3);
+  --warning: #854d0e;
+  --warning-surface: #fef3c7;
+  --warning-border: rgba(133, 77, 14, 0.32);
 }
 
 .dark {
@@ -37,6 +46,15 @@
   --logo-eye: #f4f0e8;
   --logo-smile: #171315;
   --logo-bar: #d8f36a;
+  --danger: #ff8585;
+  --danger-surface: rgba(255, 103, 72, 0.12);
+  --danger-border: rgba(255, 133, 133, 0.35);
+  --success: #6ee7b7;
+  --success-surface: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(110, 231, 183, 0.3);
+  --warning: #fde68a;
+  --warning-surface: #271f14;
+  --warning-border: rgba(253, 230, 138, 0.3);
 }
 
 @layer base {

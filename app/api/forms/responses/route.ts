@@ -1,15 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{5,128}$/;
-
-function extractBearerToken(req: NextRequest): string | null {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = authHeader.slice(7).trim();
-  return token.length > 0 ? token : null;
-}
+import {
+  VALID_GOOGLE_ID_REGEX,
+  extractBearerToken,
+  fetchGoogleUpstream,
+} from '@/lib/google-proxy';
 
 export async function GET(req: NextRequest) {
   const token = extractBearerToken(req);
@@ -18,7 +12,7 @@ export async function GET(req: NextRequest) {
   }
 
   const formId = req.nextUrl.searchParams.get('formId')?.trim() ?? '';
-  if (!VALID_ID_REGEX.test(formId)) {
+  if (!VALID_GOOGLE_ID_REGEX.test(formId)) {
     return NextResponse.json(
       { error: 'Valid formId is required.' },
       { status: 400 }
@@ -35,35 +29,36 @@ export async function GET(req: NextRequest) {
       params.set('pageToken', pageToken);
     }
 
-    const upstream = await fetch(
-      `https://forms.googleapis.com/v1/forms/${safeFormId}/responses?${params.toString()}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        cache: 'no-store',
-      }
-    );
-
-    const payload = (await upstream.json().catch(() => ({}))) as {
+    const result = await fetchGoogleUpstream<{
       responses?: unknown[];
       nextPageToken?: string;
       error?: unknown;
-    };
+    }>(
+      `https://forms.googleapis.com/v1/forms/${safeFormId}/responses?${params.toString()}`,
+      token
+    );
 
-    if (!upstream.ok) {
-      return NextResponse.json(payload, { status: upstream.status });
+    if (!result.ok) {
+      return NextResponse.json(result.data, { status: result.status });
     }
 
-    if (Array.isArray(payload.responses)) {
-      allResponses.push(...payload.responses);
+    if (Array.isArray(result.data.responses)) {
+      allResponses.push(...result.data.responses);
     }
 
-    if (!payload.nextPageToken) {
+    if (!result.data.nextPageToken) {
+      pageToken = undefined;
       break;
     }
-    pageToken = payload.nextPageToken;
+    pageToken = result.data.nextPageToken;
   }
 
-  return NextResponse.json({ responses: allResponses }, { status: 200 });
+  return NextResponse.json(
+    {
+      responses: allResponses,
+      nextPageToken: pageToken ?? null,
+      truncated: Boolean(pageToken),
+    },
+    { status: 200 }
+  );
 }

@@ -1,28 +1,62 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, MapPin } from 'lucide-react';
+import type {
+  NearbyNightlifeSpot,
+  PendingRouteRequest,
+  ResolvedVenuePlace,
+} from '@/lib/neighborhood';
 import { VENUE } from '@/lib/venue';
 import {
   KangarooGoogleMap,
-  type ResolvedVenuePlace,
+  VenueMapFallbackCard,
 } from './KangarooGoogleMap';
 
-export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
-  const [copied, setCopied] = useState(false);
-  const [resolvedVenue, setResolvedVenue] =
-    useState<ResolvedVenuePlace | null>(null);
+interface LocationSectionProps {
+  venuePlace: ResolvedVenuePlace | null;
+  venueLookupError: string | null;
+  nearbySpots: NearbyNightlifeSpot[];
+  selectedSpotId: string | null;
+  mapsUnavailableReason: string | null;
+  pendingRouteRequest: PendingRouteRequest | null;
+  onSelectSpot: (spotId: string | null) => void;
+  onWalkFromSpot: (spot: NearbyNightlifeSpot) => void;
+}
 
-  const displayAddress = resolvedVenue?.formattedAddress || VENUE.fullAddress;
-  const activeMapsUrl = resolvedVenue?.googleMapsUri || VENUE.mapsUrl;
+export function LocationSection({
+  venuePlace,
+  venueLookupError,
+  nearbySpots,
+  selectedSpotId,
+  mapsUnavailableReason,
+  pendingRouteRequest,
+  onSelectSpot,
+  onWalkFromSpot,
+}: LocationSectionProps) {
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const displayAddress = venuePlace?.formattedAddress || VENUE.fullAddress;
+  const activeMapsUrl = venuePlace?.googleMapsUri || VENUE.mapsUrl;
 
   const handleCopyAddress = async () => {
     try {
       await navigator.clipboard.writeText(displayAddress);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2600);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2600);
     } catch {
-      // Clipboard API may be blocked in non-secure contexts
       setCopied(false);
     }
   };
@@ -36,7 +70,7 @@ export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
         <div className="lg:col-span-2">
           <p className="font-mono text-xs font-semibold tracking-wider text-[var(--accent)]">
-            03. Find Us
+            05. Find Us
           </p>
         </div>
 
@@ -60,7 +94,7 @@ export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
             </div>
             <div>
               <p className="text-sm font-bold tracking-wide text-[var(--text)]">
-                {resolvedVenue?.displayName || VENUE.name}
+                {venuePlace?.displayName || VENUE.name}
               </p>
               <address className="mt-1 not-italic text-sm leading-relaxed text-[var(--muted)]">
                 No. {VENUE.streetNumber}, {VENUE.streetName}
@@ -106,9 +140,9 @@ export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
           </div>
 
           <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
-            Interactive map and route preview powered by Google Maps. Use the
-            search box or quick Phnom Penh landmarks to check walking, moto, or
-            car travel time before heading out.
+            Interactive map and route preview powered by Google Maps. Filtered
+            Street 136 spots appear on the map alongside No. 58—select any pin
+            or search a starting point to preview travel time.
           </p>
 
           <p className="sr-only" aria-live="polite">
@@ -117,13 +151,21 @@ export function LocationSection({ mapsApiKey }: { mapsApiKey?: string }) {
         </div>
 
         <div className="lg:col-span-6">
-          <KangarooGoogleMap
-            apiKey={mapsApiKey}
-            onVenueResolved={setResolvedVenue}
-          />
+          {mapsUnavailableReason ? (
+            <VenueMapFallbackCard reason={mapsUnavailableReason} />
+          ) : (
+            <KangarooGoogleMap
+              venuePlace={venuePlace}
+              venueLookupError={venueLookupError}
+              nearbySpots={nearbySpots}
+              selectedSpotId={selectedSpotId}
+              onSelectSpot={onSelectSpot}
+              pendingRouteRequest={pendingRouteRequest}
+              onWalkFromSpot={onWalkFromSpot}
+            />
+          )}
         </div>
       </div>
     </section>
   );
 }
-

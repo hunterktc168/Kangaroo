@@ -21,7 +21,8 @@ export function ResilientPhoto({
   className = 'object-cover',
   fallbackLabel,
 }: ResilientPhotoProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
 
   if (failed) {
     return (
@@ -46,7 +47,7 @@ export function ResilientPhoto({
       sizes={sizes}
       priority={priority}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       className={className}
     />
   );

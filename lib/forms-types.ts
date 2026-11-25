@@ -207,6 +207,40 @@ export function draftToGoogleItem(draft: QuestionDraft): GoogleFormItem {
   };
 }
 
+export function validateQuestionDraft(draft: QuestionDraft): string | null {
+  if (!draft.title.trim()) {
+    return 'Enter a question prompt before saving.';
+  }
+
+  const requiresChoices =
+    draft.kind === 'MULTIPLE_CHOICE' ||
+    draft.kind === 'CHECKBOX' ||
+    draft.kind === 'DROPDOWN';
+
+  if (requiresChoices) {
+    const validOptions = draft.options.map((opt) => opt.trim()).filter(Boolean);
+    if (validOptions.length < 1) {
+      return 'Add at least one non-empty choice option.';
+    }
+    const seenOptions: Record<string, true> = {};
+    for (const option of validOptions) {
+      if (seenOptions[option]) {
+        return `Duplicate option "${option}" is not allowed in Google Forms.`;
+      }
+      seenOptions[option] = true;
+    }
+  }
+
+  if (
+    draft.kind === 'SCALE' &&
+    (draft.scaleLow < 0 || draft.scaleHigh > 10 || draft.scaleLow >= draft.scaleHigh)
+  ) {
+    return 'Scale must range between 0 and 10 with upper bound greater than lower bound.';
+  }
+
+  return null;
+}
+
 export function extractAnswerText(
   response: GoogleFormResponse,
   questionId?: string
