@@ -45,14 +45,23 @@ export async function POST(req: NextRequest) {
   }
 
   const body = (await req.json().catch(() => null)) as {
-    title?: string;
-    description?: string;
-    items?: unknown[];
+    title?: unknown;
+    description?: unknown;
+    items?: unknown;
   } | null;
 
-  const title = body?.title?.trim() || 'Kangaroo Bar — Untitled Form';
-  const description = body?.description?.trim() ?? '';
-  const starterItems = Array.isArray(body?.items) ? body.items : [];
+  const title =
+    typeof body?.title === 'string' && body.title.trim()
+      ? body.title.trim()
+      : 'Kangaroo Bar — Untitled Form';
+  const description =
+    typeof body?.description === 'string' ? body.description.trim() : '';
+  const starterItems = Array.isArray(body?.items)
+    ? body.items.filter(
+        (item): item is Record<string, unknown> =>
+          typeof item === 'object' && item !== null && !Array.isArray(item)
+      )
+    : [];
 
   const createRes = await fetchGoogleUpstream<{
     formId?: string;
@@ -134,17 +143,22 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = (await req.json().catch(() => null)) as {
-    formId?: string;
-    requests?: unknown[];
-    requiredRevisionId?: string;
+    formId?: unknown;
+    requests?: unknown;
+    requiredRevisionId?: unknown;
   } | null;
 
-  const formId = body?.formId?.trim() ?? '';
-  if (
-    !VALID_GOOGLE_ID_REGEX.test(formId) ||
-    !Array.isArray(body?.requests) ||
-    body.requests.length === 0
-  ) {
+  const formId = typeof body?.formId === 'string' ? body.formId.trim() : '';
+  const requests = Array.isArray(body?.requests)
+    ? body.requests.filter(
+        (reqItem): reqItem is Record<string, unknown> =>
+          typeof reqItem === 'object' &&
+          reqItem !== null &&
+          !Array.isArray(reqItem)
+      )
+    : [];
+
+  if (!VALID_GOOGLE_ID_REGEX.test(formId) || requests.length === 0) {
     return NextResponse.json(
       { error: 'Valid formId and non-empty requests array are required.' },
       { status: 400 }
@@ -153,10 +167,13 @@ export async function PATCH(req: NextRequest) {
 
   const upstreamBody: Record<string, unknown> = {
     includeFormInResponse: true,
-    requests: body.requests,
+    requests,
   };
 
-  if (body.requiredRevisionId?.trim()) {
+  if (
+    typeof body?.requiredRevisionId === 'string' &&
+    body.requiredRevisionId.trim()
+  ) {
     upstreamBody.writeControl = {
       requiredRevisionId: body.requiredRevisionId.trim(),
     };

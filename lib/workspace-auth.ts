@@ -40,9 +40,12 @@ export function initWorkspaceAuth(
   onAuthRequired?: () => void
 ): () => void {
   return onAuthStateChanged(auth, (user) => {
+    if (isSigningIn) {
+      return;
+    }
     if (user && cachedAccessToken) {
       onAuthSuccess?.(user, cachedAccessToken);
-    } else if (!isSigningIn) {
+    } else {
       cachedAccessToken = null;
       onAuthRequired?.();
     }
@@ -65,7 +68,10 @@ export async function signInWithGoogleWorkspace(): Promise<{
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };
   } finally {
-    isSigningIn = false;
+    // Allow any queued onAuthStateChanged microtask from signInWithPopup to observe isSigningIn=true before resetting
+    queueMicrotask(() => {
+      isSigningIn = false;
+    });
   }
 }
 

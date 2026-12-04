@@ -25,10 +25,11 @@ import {
 } from 'lucide-react';
 import {
   buildResponsesCsv,
-  detectQuestionKind,
+  detectItemDisplayLabel,
   draftToGoogleItem,
   extractAnswerText,
   getTemplateRequests,
+  isEditableQuestionItem,
   itemToDraft,
   questionKindLabel,
   validateQuestionDraft,
@@ -289,15 +290,28 @@ export function FormsWorkspace() {
   const handleSignIn = async () => {
     setAuthLoading(true);
     setStatusError(null);
+    const prevUid = user?.uid ?? null;
+    const wasActiveSession = !needsAuth;
     try {
       const { user: signedInUser } = await signInWithGoogleWorkspace();
+      const isSameAccountReconnect =
+        wasActiveSession && (!prevUid || prevUid === signedInUser.uid);
+
       setUser(signedInUser);
-      const wasActiveSession = !needsAuth;
       setNeedsAuth(false);
       setSessionExpired(false);
-      if (wasActiveSession) {
-        notifySuccess('Google Workspace session reconnected. Your drafts are intact.');
+
+      if (isSameAccountReconnect) {
+        notifySuccess(
+          'Google Workspace session reconnected. Your drafts are intact.'
+        );
       } else {
+        setSelectedFormId(null);
+        setActiveForm(null);
+        setResponses([]);
+        setResponsesTruncated(false);
+        setEditingIndex(null);
+        setShowAddQuestion(false);
         await loadDriveForms('', true);
       }
     } catch (err) {
@@ -574,7 +588,12 @@ export function FormsWorkspace() {
     activeForm &&
       (titleDraft !== (activeForm.info?.title ?? '') ||
         descriptionDraft !== (activeForm.info?.description ?? '') ||
-        editingIndex !== null)
+        editingIndex !== null ||
+        (showAddQuestion &&
+          Boolean(
+            newQuestionDraft.title.trim() ||
+              newQuestionDraft.description.trim()
+          )))
   );
 
   const handleSelectDriveForm = (fileId: string) => {
@@ -1313,7 +1332,8 @@ export function FormsWorkspace() {
                           </div>
                         ) : (
                           (activeForm.items ?? []).map((item, idx) => {
-                            const kind = detectQuestionKind(item);
+                            const itemTypeLabel = detectItemDisplayLabel(item);
+                            const canEditItem = isEditableQuestionItem(item);
                             const isEditing = editingIndex === idx;
                             const totalItems = activeForm.items?.length ?? 0;
 
@@ -1381,7 +1401,7 @@ export function FormsWorkspace() {
                                           {String(idx + 1).padStart(2, '0')}
                                         </span>
                                         <span aria-hidden="true">·</span>
-                                        <span>{questionKindLabel(kind)}</span>
+                                        <span>{itemTypeLabel}</span>
                                         {item.questionItem?.question
                                           ?.required && (
                                           <>
@@ -1442,7 +1462,7 @@ export function FormsWorkspace() {
                                       >
                                         <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                       </button>
-                                      {item.questionItem && (
+                                      {canEditItem && (
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -1765,8 +1785,7 @@ export function FormsWorkspace() {
                                 </p>
                               )}
                               <p className="mt-2 font-mono text-xs text-[var(--muted)]">
-                                Input:{' '}
-                                {questionKindLabel(detectQuestionKind(item))}
+                                Input: {detectItemDisplayLabel(item)}
                               </p>
                             </div>
                           ))}
@@ -1791,7 +1810,7 @@ export function FormsWorkspace() {
         onCancel={() => setConfirmState(null)}
         onConfirm={() => {
           if (confirmState) {
-            void confirmState.action();
+            void confirmState.action().catch(() => {});
           }
         }}
       />
@@ -1930,10 +1949,57 @@ function QuestionDraftFields({
         <div className="grid gap-3 border border-[var(--line)] bg-[var(--bg)] p-3 sm:grid-cols-2">
           <div>
             <label
+              htmlFor={`${idPrefix}-scale-low`}
+              className="block text-xs text-[var(--muted)]"
+            >
+              Start Value
+            </label>
+            <select
+              id={`${idPrefix}-scale-low`}
+              value={draft.scaleLow}
+              onChange={(e) =>
+                onChange({
+                  ...draft,
+                  scaleLow: Number.parseInt(e.target.value, 10),
+                })
+              }
+              className="mt-1 min-h-10 w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-xs text-[var(--text)]"
+            >
+              <option value={0}>0</option>
+              <option value={1}>1</option>
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor={`${idPrefix}-scale-high`}
+              className="block text-xs text-[var(--muted)]"
+            >
+              End Value
+            </label>
+            <select
+              id={`${idPrefix}-scale-high`}
+              value={draft.scaleHigh}
+              onChange={(e) =>
+                onChange({
+                  ...draft,
+                  scaleHigh: Number.parseInt(e.target.value, 10),
+                })
+              }
+              className="mt-1 min-h-10 w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-xs text-[var(--text)]"
+            >
+              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
+                <option key={val} value={val}>
+                  {val}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
               htmlFor={`${idPrefix}-low`}
               className="block text-xs text-[var(--muted)]"
             >
-              Low Label (1)
+              Low Label ({draft.scaleLow})
             </label>
             <input
               id={`${idPrefix}-low`}
@@ -1950,7 +2016,7 @@ function QuestionDraftFields({
               htmlFor={`${idPrefix}-high`}
               className="block text-xs text-[var(--muted)]"
             >
-              High Label (5)
+              High Label ({draft.scaleHigh})
             </label>
             <input
               id={`${idPrefix}-high`}

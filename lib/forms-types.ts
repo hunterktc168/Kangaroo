@@ -72,6 +72,9 @@ export interface GoogleFormAnswer {
   textAnswers?: {
     answers?: Array<{ value?: string }>;
   };
+  fileUploadAnswers?: {
+    answers?: Array<{ fileId?: string; fileName?: string; mimeType?: string }>;
+  };
 }
 
 export interface GoogleFormResponse {
@@ -107,6 +110,29 @@ export function detectQuestionKind(item: GoogleFormItem): QuestionKind {
   }
   if (q.scaleQuestion) return 'SCALE';
   return 'SHORT_TEXT';
+}
+
+export function isEditableQuestionItem(item: GoogleFormItem): boolean {
+  const q = item.questionItem?.question;
+  if (!q) return false;
+  return Boolean(q.textQuestion || q.choiceQuestion || q.scaleQuestion);
+}
+
+export function detectItemDisplayLabel(item: GoogleFormItem): string {
+  if (item.pageBreakItem) return 'Section Break';
+  if (item.textItem) return 'Title & Description';
+  const q = item.questionItem?.question;
+  if (!q) return 'Form Item';
+  if (q.dateQuestion) return 'Date';
+  if (q.timeQuestion) return 'Time';
+  if (
+    !q.textQuestion &&
+    !q.choiceQuestion &&
+    !q.scaleQuestion
+  ) {
+    return 'Read-Only Question';
+  }
+  return questionKindLabel(detectQuestionKind(item));
 }
 
 export function questionKindLabel(kind: QuestionKind): string {
@@ -247,10 +273,17 @@ export function extractAnswerText(
 ): string {
   if (!questionId || !response.answers) return '';
   const entry = response.answers[questionId];
-  const values = entry?.textAnswers?.answers
+  const textValues = entry?.textAnswers?.answers
     ?.map((a) => a.value?.trim() ?? '')
     .filter(Boolean);
-  return values && values.length > 0 ? values.join(', ') : '';
+  if (textValues && textValues.length > 0) {
+    return textValues.join(', ');
+  }
+
+  const fileValues = entry?.fileUploadAnswers?.answers
+    ?.map((file) => file.fileName?.trim() || file.fileId?.trim() || '')
+    .filter(Boolean);
+  return fileValues && fileValues.length > 0 ? fileValues.join(', ') : '';
 }
 
 function escapeCsvCell(raw: string): string {

@@ -28,6 +28,16 @@ export function ConfirmDialog({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const onCancelRef = useRef(onCancel);
+  const pendingRef = useRef(pending);
+
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,9 +52,9 @@ export function ConfirmDialog({
     cancelRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !pending) {
+      if (event.key === 'Escape' && !pendingRef.current) {
         event.preventDefault();
-        onCancel();
+        onCancelRef.current();
         return;
       }
 
@@ -73,7 +83,7 @@ export function ConfirmDialog({
       window.removeEventListener('keydown', onKeyDown);
       restoreFocusRef.current?.focus();
     };
-  }, [open, pending, onCancel]);
+  }, [open]);
 
   return (
     <AnimatePresence>

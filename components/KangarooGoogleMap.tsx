@@ -288,6 +288,7 @@ export function KangarooGoogleMap({
   const comboboxRef = useRef<HTMLDivElement | null>(null);
   const polylinesRef = useRef<google.maps.Polyline[]>([]);
   const handledNonceRef = useRef<number>(0);
+  const isMountedRef = useRef(true);
 
   const selectedSpot = useMemo(
     () => nearbySpots.find((spot) => spot.id === selectedSpotId) ?? null,
@@ -301,7 +302,9 @@ export function KangarooGoogleMap({
 
   // Cleanup route polylines and debounce timer on unmount
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       clearPolylines();
       if (autocompleteTimerRef.current !== null) {
         window.clearTimeout(autocompleteTimerRef.current);
@@ -707,11 +710,13 @@ export function KangarooGoogleMap({
     }
 
     cancelPendingAutocomplete();
+    const reqId = ++routeReqIdRef.current;
     setRouteError(null);
     setLocatingUser(true);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (!isMountedRef.current || reqId !== routeReqIdRef.current) return;
         setLocatingUser(false);
         const origin: RouteOriginPoint = {
           label: 'Your current location',
@@ -725,6 +730,7 @@ export function KangarooGoogleMap({
         void computeRoute(origin, travelMode);
       },
       () => {
+        if (!isMountedRef.current || reqId !== routeReqIdRef.current) return;
         setLocatingUser(false);
         setRouteError(
           'Location access was denied. Pick a Phnom Penh landmark or search above instead.'

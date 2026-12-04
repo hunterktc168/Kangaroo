@@ -43,12 +43,12 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = (await req.json().catch(() => null)) as {
-    fileId?: string;
-    name?: string;
+    fileId?: unknown;
+    name?: unknown;
   } | null;
 
-  const fileId = body?.fileId?.trim() ?? '';
-  const name = body?.name?.trim() ?? '';
+  const fileId = typeof body?.fileId === 'string' ? body.fileId.trim() : '';
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
 
   if (!VALID_GOOGLE_ID_REGEX.test(fileId) || !name) {
     return NextResponse.json(

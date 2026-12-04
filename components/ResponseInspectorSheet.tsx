@@ -22,11 +22,19 @@ export function ResponseInspectorSheet({
   formatDate,
   onClose,
 }: ResponseInspectorSheetProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (!response) return;
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const responseId = response?.responseId ?? null;
+
+  useEffect(() => {
+    if (!responseId) return;
 
     restoreFocusRef.current =
       document.activeElement instanceof HTMLElement
@@ -40,7 +48,34 @@ export function ResponseInspectorSheet({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            !panelRef.current.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          last.focus();
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === last ||
+            !panelRef.current.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -50,7 +85,7 @@ export function ResponseInspectorSheet({
       window.removeEventListener('keydown', handleKeyDown);
       restoreFocusRef.current?.focus();
     };
-  }, [response, onClose]);
+  }, [responseId]);
 
   return (
     <AnimatePresence>
@@ -67,6 +102,7 @@ export function ResponseInspectorSheet({
           className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-stretch sm:justify-end"
         >
           <motion.div
+            ref={panelRef}
             initial={{ opacity: 0, y: 28, x: 0 }}
             animate={{ opacity: 1, y: 0, x: 0 }}
             exit={{ opacity: 0, y: 28, x: 0 }}
