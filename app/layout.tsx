@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, DM_Sans, JetBrains_Mono } from 'next/font/google';
+import { Cormorant_Garamond, DM_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { VENUE, buildVenueJsonLd } from '@/lib/venue';
 import './globals.css';
 
-const displayFont = Bricolage_Grotesque({
+const displayFont = Cormorant_Garamond({
   subsets: ['latin'],
   weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -32,7 +33,10 @@ const metadataBaseUrl =
     : 'http://localhost:3000';
 
 export const viewport: Viewport = {
-  themeColor: '#111114',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F8F4EC' },
+    { media: '(prefers-color-scheme: dark)', color: '#0E0C0A' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -56,7 +60,7 @@ export const metadata: Metadata = {
       {
         url: VENUE.images.hero.src,
         width: 1600,
-        height: 1067,
+        height: 900,
         alt: VENUE.images.hero.alt,
       },
     ],
@@ -73,6 +77,8 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var k='kangaroo-bar-theme';var s=window.localStorage.getItem(k);var m=s==='light'||s==='dark'?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var r=document.documentElement;if(m==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');}r.dataset.theme=m;var meta=document.querySelector('meta[name="theme-color"]');if(meta){meta.setAttribute('content',m==='dark'?'#0E0C0A':'#F8F4EC');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -83,10 +89,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="dark"
-      className={`dark ${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
+      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning>
         <script
           type="application/ld+json"

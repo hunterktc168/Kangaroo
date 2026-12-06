@@ -129,30 +129,30 @@ export function PhotoLightbox({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-[100] flex flex-col justify-between bg-[#0c0b0d]/95 p-3 text-[#f4f0e8] backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[100] flex flex-col justify-between bg-[#0E0C0A]/96 p-3 text-[#F4EFE6] backdrop-blur-md sm:p-6"
         >
           {/* Top Bar */}
           <div
             onClick={(event) => event.stopPropagation()}
-            className="mx-auto flex w-full max-w-6xl shrink-0 items-start justify-between gap-4 border-b border-white/15 pb-3"
+            className="mx-auto flex w-full max-w-6xl shrink-0 items-start justify-between gap-4 border-b border-[rgba(244,239,230,0.14)] pb-3"
           >
             <div className="min-w-0 space-y-0.5">
-              <p className="font-mono text-xs tabular-nums text-white/75">
-                <span className="font-semibold text-[#ff876d]">
+              <p className="font-mono text-xs tabular-nums text-[#9C9283]">
+                <span className="font-semibold text-[#D99B38]">
                   {String(activeIndex + 1).padStart(2, '0')} /{' '}
                   {String(items.length).padStart(2, '0')}
                 </span>{' '}
                 · {activeItem.category} · {activeItem.subtitle}
               </p>
-              <h3 className="truncate font-[family-name:var(--font-display)] text-base font-bold text-white sm:text-xl">
+              <h3 className="truncate font-[family-name:var(--font-display)] text-lg font-semibold text-[#F4EFE6] sm:text-2xl">
                 {activeItem.title}
               </h3>
             </div>
 
             <div className="flex shrink-0 items-center gap-3">
-              <span className="hidden font-mono text-[11px] uppercase tracking-wider text-white/55 md:inline">
+              <span className="hidden font-mono text-[11px] uppercase tracking-wider text-[#9C9283] md:inline">
                 ← / → cycle · Esc close
               </span>
               <button
@@ -160,9 +160,9 @@ export function PhotoLightbox({
                 type="button"
                 onClick={onClose}
                 aria-label="Close photo lightbox"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center border border-white/25 bg-white/10 text-white transition-colors hover:border-[#ff6748] hover:bg-[#ff6748] hover:text-[#171315]"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[rgba(244,239,230,0.2)] bg-[#171411] text-[#F4EFE6] transition-colors hover:border-[#D99B38] hover:bg-[#D99B38] hover:text-[#0E0C0A]"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -179,13 +179,13 @@ export function PhotoLightbox({
                 type="button"
                 onClick={onPrev}
                 aria-label="Previous photo"
-                className="hidden min-h-12 min-w-12 shrink-0 items-center justify-center border border-white/25 bg-black/60 text-white transition-colors hover:border-[#ff6748] hover:bg-[#ff6748] hover:text-[#171315] sm:inline-flex"
+                className="hidden min-h-12 min-w-12 shrink-0 items-center justify-center rounded-md border border-[rgba(244,239,230,0.2)] bg-[#171411] text-[#F4EFE6] transition-colors hover:border-[#D99B38] hover:bg-[#D99B38] hover:text-[#0E0C0A] sm:inline-flex"
               >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                <ChevronLeft className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
               </button>
             )}
 
-            <div className="relative h-full w-full overflow-hidden border border-white/15 bg-[#121114]">
+            <div className="relative h-full w-full overflow-hidden rounded-md border border-[rgba(244,239,230,0.14)] bg-[#171411]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeItem.id}
@@ -198,11 +198,11 @@ export function PhotoLightbox({
                     opacity: 0,
                     x: direction === 0 ? 0 : direction * -20,
                   }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
                   className="relative h-full w-full"
                 >
                   <ResilientPhoto
-                    src={activeItem.src}
+                    src={activeItem.asset}
                     alt={activeItem.alt}
                     sizes="(max-width: 768px) 96vw, 82vw"
                     priority
@@ -218,9 +218,9 @@ export function PhotoLightbox({
                 type="button"
                 onClick={onNext}
                 aria-label="Next photo"
-                className="hidden min-h-12 min-w-12 shrink-0 items-center justify-center border border-white/25 bg-black/60 text-white transition-colors hover:border-[#ff6748] hover:bg-[#ff6748] hover:text-[#171315] sm:inline-flex"
+                className="hidden min-h-12 min-w-12 shrink-0 items-center justify-center rounded-md border border-[rgba(244,239,230,0.2)] bg-[#171411] text-[#F4EFE6] transition-colors hover:border-[#D99B38] hover:bg-[#D99B38] hover:text-[#0E0C0A] sm:inline-flex"
               >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                <ChevronRight className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -228,21 +228,21 @@ export function PhotoLightbox({
           {/* Caption, Mobile Controls & Thumbnail Strip */}
           <div
             onClick={(event) => event.stopPropagation()}
-            className="mx-auto w-full max-w-6xl shrink-0 space-y-3 border-t border-white/15 pt-3"
+            className="mx-auto w-full max-w-6xl shrink-0 space-y-3 border-t border-[rgba(244,239,230,0.14)] pt-3"
           >
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div className="space-y-1">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#ff876d]">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#D99B38]">
                   {activeItem.subtitle}
                 </p>
-                <p className="max-w-3xl text-sm leading-relaxed text-white/90">
+                <p className="max-w-3xl text-sm leading-relaxed text-[#F4EFE6]/90">
                   {activeItem.caption}
                 </p>
               </div>
 
               {items.length > 1 && (
                 <div className="flex items-center justify-between gap-2 sm:hidden">
-                  <span className="font-mono text-xs text-white/60">
+                  <span className="font-mono text-xs text-[#9C9283]">
                     Swipe or tap to cycle
                   </span>
                   <div className="flex items-center gap-2">
@@ -250,17 +250,17 @@ export function PhotoLightbox({
                       type="button"
                       onClick={onPrev}
                       aria-label="Previous photo"
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center border border-white/25 bg-white/10 text-white transition-colors hover:border-[#ff6748] hover:bg-[#ff6748] hover:text-[#171315]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[rgba(244,239,230,0.2)] bg-[#171411] text-[#F4EFE6] transition-colors hover:border-[#D99B38] hover:bg-[#D99B38] hover:text-[#0E0C0A]"
                     >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={onNext}
                       aria-label="Next photo"
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center border border-white/25 bg-white/10 text-white transition-colors hover:border-[#ff6748] hover:bg-[#ff6748] hover:text-[#171315]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[rgba(244,239,230,0.2)] bg-[#171411] text-[#F4EFE6] transition-colors hover:border-[#D99B38] hover:bg-[#D99B38] hover:text-[#0E0C0A]"
                     >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -285,14 +285,14 @@ export function PhotoLightbox({
                       onClick={() => onSelectIndex(index)}
                       aria-label={`View ${thumb.title}`}
                       aria-current={isCurrent ? 'true' : undefined}
-                      className={`relative h-12 w-20 shrink-0 overflow-hidden border transition-opacity ${
+                      className={`relative h-12 w-20 shrink-0 overflow-hidden rounded-md border transition-opacity ${
                         isCurrent
-                          ? 'border-[#ff6748] opacity-100 ring-1 ring-[#ff6748]'
-                          : 'border-white/20 opacity-55 hover:opacity-100'
+                          ? 'border-[#D99B38] opacity-100 ring-1 ring-[#D99B38]'
+                          : 'border-[rgba(244,239,230,0.2)] opacity-55 hover:opacity-100'
                       }`}
                     >
                       <ResilientPhoto
-                        src={thumb.src}
+                        src={thumb.asset}
                         alt={thumb.alt}
                         sizes="80px"
                         fallbackLabel={thumb.index}

@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { KangarooMark } from './KangarooMark';
-import { useTheme } from './ThemeProvider';
+import { ThemeToggle } from './ThemeToggle';
 import { VENUE } from '@/lib/venue';
 
 const NAV_LINKS = [
-  { label: 'Essentials', href: '/#hours-drinks' },
+  { label: 'Cocktails', href: '/#hours-drinks' },
   { label: 'Gallery', href: '/#gallery' },
   { label: 'Street 136', href: '/#nightlife-guide' },
   { label: 'Find Us', href: '/#find-us' },
@@ -19,7 +19,6 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -75,18 +74,24 @@ export function Header() {
     menuButtonRef.current?.focus();
   };
 
+  const triggerReservation = () => {
+    if (typeof window !== 'undefined' && pathname === '/') {
+      window.dispatchEvent(new CustomEvent('kangaroo-open-reservation'));
+    }
+  };
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[76px] lg:gap-8 lg:px-10">
           {/* Zone 1: Brand Wordmark */}
           <Link
             href="/"
-            className="flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-sm px-1 transition-opacity hover:opacity-85"
+            className="flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-1 transition-opacity hover:opacity-85"
           >
             <KangarooMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-            <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text)]">
-              Kangaroo <span className="text-[var(--accent)]">Bar</span>
+            <span className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+              Kangaroo <span className="italic text-[var(--accent-primary)]">Bar</span>
             </span>
           </Link>
 
@@ -103,10 +108,10 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`whitespace-nowrap shrink-0 py-2 text-sm font-medium underline-offset-4 transition-colors hover:text-[var(--text)] hover:underline ${
+                  className={`min-h-11 inline-flex items-center whitespace-nowrap shrink-0 py-2 text-sm font-medium underline-offset-4 transition-colors duration-150 hover:text-[var(--text-primary)] hover:underline ${
                     isActive
-                      ? 'font-semibold text-[var(--accent)] underline'
-                      : 'text-[var(--muted)]'
+                      ? 'font-semibold text-[var(--accent-primary)] underline'
+                      : 'text-[var(--text-secondary)]'
                   }`}
                 >
                   {item.label}
@@ -117,36 +122,26 @@ export function Header() {
 
           {/* Zone 3: Theme Toggle + Primary Action + Mobile Trigger */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-pressed={theme === 'light'}
-              aria-label={
-                theme === 'dark'
-                  ? 'Switch to light theme'
-                  : 'Switch to dark theme'
-              }
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-xs font-semibold tracking-wide text-[var(--text)] transition-colors hover:border-[var(--accent)]"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {theme === 'dark' ? 'Light' : 'Dark'}
-              </span>
-            </button>
+            <ThemeToggle />
 
-            <a
-              href={VENUE.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap bg-[var(--accent)] px-4 text-xs font-bold tracking-wide text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] sm:inline-flex"
-            >
-              <span>Get Directions</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            {pathname === '/' ? (
+              <a
+                href="#reserve"
+                onClick={triggerReservation}
+                className="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold tracking-wide text-[var(--accent-ink)] transition-colors duration-150 hover:bg-[var(--accent-hover)] sm:inline-flex"
+              >
+                <span>Reserve Table</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <Link
+                href="/#reserve"
+                className="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold tracking-wide text-[var(--accent-ink)] transition-colors duration-150 hover:bg-[var(--accent-hover)] sm:inline-flex"
+              >
+                <span>Reserve Table</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
 
             <button
               ref={menuButtonRef}
@@ -155,7 +150,7 @@ export function Header() {
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-drawer"
               aria-label="Open navigation menu"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)] text-[var(--text)] transition-colors hover:border-[var(--accent)] md:hidden"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] md:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -174,18 +169,19 @@ export function Header() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex flex-col bg-[var(--bg)]/98 backdrop-blur-md md:hidden"
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)]/98 backdrop-blur-md md:hidden"
           >
-            <div className="flex h-16 items-center justify-between border-b border-[var(--line)] px-4">
+            <div className="flex h-16 items-center justify-between border-b border-[var(--border-hairline)] px-4">
               <Link
                 href="/"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2.5"
+                className="flex min-h-11 items-center gap-2.5"
               >
                 <KangarooMark className="h-8 w-8" />
-                <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text)]">
-                  Kangaroo <span className="text-[var(--accent)]">Bar</span>
+                <span className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                  Kangaroo{' '}
+                  <span className="italic text-[var(--accent-primary)]">Bar</span>
                 </span>
               </Link>
 
@@ -194,7 +190,7 @@ export function Header() {
                 type="button"
                 onClick={closeMenu}
                 aria-label="Close navigation menu"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)] text-[var(--text)]"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -205,19 +201,19 @@ export function Header() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.16 }}
               className="flex flex-1 flex-col justify-between px-6 py-8"
             >
-              <ul className="space-y-2">
+              <ul className="space-y-1">
                 {NAV_LINKS.map((item, idx) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
-                      className="flex min-h-12 items-center justify-between border-b border-[var(--line)] py-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text)] transition-colors hover:text-[var(--accent)]"
+                      className="flex min-h-12 items-center justify-between border-b border-[var(--border-hairline)] py-3 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[var(--text-primary)] transition-colors hover:text-[var(--accent-primary)]"
                     >
                       <span>{item.label}</span>
-                      <span className="font-mono text-xs text-[var(--muted)]">
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                         0{idx + 1}
                       </span>
                     </Link>
@@ -226,19 +222,20 @@ export function Header() {
               </ul>
 
               <div className="space-y-4 pt-8">
-                <p className="text-sm text-[var(--muted)]">
+                <p className="font-mono text-xs text-[var(--text-secondary)]">
                   {VENUE.fullAddress}
                 </p>
-                <a
-                  href={VENUE.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 bg-[var(--accent)] px-5 text-sm font-bold text-[var(--accent-ink)]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    triggerReservation();
+                  }}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-ink)]"
                 >
-                  <span>Open in Google Maps</span>
+                  <span>Reserve &amp; View Hours</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                </button>
               </div>
             </motion.nav>
           </motion.div>

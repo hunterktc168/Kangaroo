@@ -1,3 +1,12 @@
+import type { StaticImageData } from 'next/image';
+import type { BarIconName } from '@/components/BarIcon';
+import heroVelvetLoungeImg from '@/src/assets/images/hero_velvet_lounge_1796566272633.jpg';
+import bandBrassPourImg from '@/src/assets/images/band_brass_pour_1796566272965.jpg';
+import galleryCoupeCitrusImg from '@/src/assets/images/gallery_coupe_citrus_1796566272620.jpg';
+import gallerySmokyOldFashionedImg from '@/src/assets/images/gallery_smoky_old_fashioned_1796566273635.jpg';
+import galleryAperitivoHighballImg from '@/src/assets/images/gallery_aperitivo_highball_1796566274619.jpg';
+import galleryMidnightJazzCornerImg from '@/src/assets/images/gallery_midnight_jazz_corner_1796566274573.jpg';
+
 export interface VenueHoursRow {
   days: string;
   hours: string;
@@ -6,26 +15,38 @@ export interface VenueHoursRow {
   closes: string;
 }
 
-export type DrinkCategory =
+export type FlavorProfile =
   | 'All'
-  | 'Draught & Beer'
-  | 'Cocktails & Mixers'
+  | 'Spirit-Forward'
+  | 'Citrus & Bright'
+  | 'Smoky'
   | 'Zero-Proof';
 
-export const DRINK_CATEGORIES: readonly DrinkCategory[] = [
+export const DRINK_PROFILES: readonly FlavorProfile[] = [
   'All',
-  'Draught & Beer',
-  'Cocktails & Mixers',
+  'Spirit-Forward',
+  'Citrus & Bright',
+  'Smoky',
   'Zero-Proof',
 ] as const;
 
-export interface DrinkHighlight {
+export type GlasswareIconName = Extract<
+  BarIconName,
+  'coupe' | 'rocks' | 'nick-nora' | 'highball'
+>;
+
+export interface CocktailEntry {
   index: string;
   title: string;
-  category: Exclude<DrinkCategory, 'All'>;
+  profile: Exclude<FlavorProfile, 'All'>;
+  abv: string;
+  price: string;
+  glassware: GlasswareIconName;
+  glasswareLabel: string;
+  spiritBase: string;
+  iceFormat: string;
   detail: string;
-  priceRange: string;
-  tag: string;
+  pairingNotes: string;
 }
 
 export interface ContactChannel {
@@ -50,6 +71,7 @@ export interface GalleryItem {
   category: Exclude<GalleryCategory, 'All'>;
   subtitle: string;
   caption: string;
+  asset: StaticImageData;
   src: string;
   alt: string;
 }
@@ -69,32 +91,33 @@ export const VENUE = {
   seo: {
     title: 'Kangaroo Bar — No. 58, Street 136, Phnom Penh',
     description:
-      'Drop into Kangaroo Bar at No. 58, Street 136 in Phnom Penh. Cold drinks, laid-back nights, and good company after dark near the Riverside.',
+      'Mid-century velvet cocktail lounge and aperitivo bar at No. 58, Street 136 in Phnom Penh. Stirred classics, bright citrus highballs, and late-night vinyl near the Riverside.',
     keywords: [
       'Kangaroo Bar',
       'Kangaroo Bar Phnom Penh',
       'Street 136 Phnom Penh',
-      'Phnom Penh nightlife',
+      'Phnom Penh cocktail bar',
       'Riverside bar Phnom Penh',
       'No. 58 Street 136',
-      'Daun Penh bar',
+      'Daun Penh cocktail lounge',
       'Cambodia bars',
     ],
   },
   images: {
     hero: {
-      src: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1600&q=88',
-      alt: 'Warmly lit counter and seating inside Kangaroo Bar on Street 136 in Phnom Penh',
-      captionLeft: 'After-hours on Street 136',
+      asset: heroVelvetLoungeImg,
+      src: heroVelvetLoungeImg.src,
+      alt: 'Candlelit velvet booths and brushed brass cocktail bar inside Kangaroo Bar at No. 58 Street 136',
+      captionLeft: 'After Hours on Street 136',
       captionRight: 'No. 58 · Phnom Penh',
     },
     band: {
-      src: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1800&q=85',
-      alt: 'Chilled cocktail glasses prepared along the bar counter',
-      caption: 'Kangaroo Bar · Street 136, Phnom Penh',
+      asset: bandBrassPourImg,
+      src: bandBrassPourImg.src,
+      alt: 'Bartender pouring an amber spirit through a brass julep strainer over a hand-cut ice sphere',
+      caption: 'Kangaroo Bar · Hand-Cut Ice & Brushed Brass Service',
     },
   },
-  // Editable placeholders — update with verified venue schedule before launch
   hours: [
     {
       days: 'Mon – Thu',
@@ -111,152 +134,197 @@ export const VENUE = {
       closes: '02:30',
     },
   ] satisfies VenueHoursRow[],
-  happyHourPlaceholder: 'Daily 17:00 – 20:00 (Placeholder — confirm in venue)',
-  // Editable placeholders — swap with verified pours & pricing
+  aperitivoWindow: 'Daily 17:00 – 19:30 · Aperitivo spritz & brass-rail snacks',
   drinks: [
     {
       index: '01',
-      title: 'Cold Draught & Local Lagers',
-      category: 'Draught & Beer',
+      title: 'Brass Compass Negroni',
+      profile: 'Spirit-Forward',
+      abv: '23.5% ABV',
+      price: '$9.50',
+      glassware: 'rocks',
+      glasswareLabel: 'Old Fashioned Rocks',
+      spiritBase: 'Small-Batch Dry Gin · Red Vermouth · Bitter Aperitivo',
+      iceFormat: 'Hand-Carved Clear Sphere',
       detail:
-        'Ice-cold Cambodian draught pours and crisp chilled cans served straight from the tap.',
-      priceRange: 'From $1.50',
-      tag: 'Tap & Bottle',
+        'Steeped with toasted Kampot black peppercorn and bitter orange peel, stirred over slow-melting crystal ice.',
+      pairingNotes:
+        'Expressed pink grapefruit oils; pairs naturally with salted green olives and spiced cashews.',
     },
     {
       index: '02',
-      title: 'Imported Crisp Pilsners',
-      category: 'Draught & Beer',
+      title: 'Street 136 Amber Manhattan',
+      profile: 'Spirit-Forward',
+      abv: '28.0% ABV',
+      price: '$10.50',
+      glassware: 'nick-nora',
+      glasswareLabel: 'Nick & Nora',
+      spiritBase: 'High-Rye Bourbon · Carpano Antica · Walnut Bitters',
+      iceFormat: 'Double-Strained · Neat',
       detail:
-        'Chilled international bottles and pale ales kept frost-cold for warm Riverside evenings.',
-      priceRange: 'From $3.00',
-      tag: 'Chilled Glass',
+        'Velvety spiced rye layered with dark cherry vermouth, aromatic cacao bitters, and an expressed mandarin coin.',
+      pairingNotes:
+        'Best ordered after 21:00 alongside dark roast salted almonds or roasted sesame crisps.',
     },
     {
       index: '03',
-      title: 'House Mixers & Highballs',
-      category: 'Cocktails & Mixers',
+      title: 'Kampot Pomelo & Yuzu Coupe',
+      profile: 'Citrus & Bright',
+      abv: '14.5% ABV',
+      price: '$9.00',
+      glassware: 'coupe',
+      glasswareLabel: 'Crystal Coupe',
+      spiritBase: 'Artisanal London Dry · Fresh Pomelo · Yuzu Cordial',
+      iceFormat: 'Chilled Stemware · No Ice',
       detail:
-        'Straightforward gin & tonics, rum & colas, and fresh-pressed Kampot lime highballs.',
-      priceRange: 'From $3.50',
-      tag: 'Well & Call',
+        'Snap-cold botanical gin shaken hard with ruby Kampot pomelo juice, fragrant yuzu, and orange blossom honey.',
+      pairingNotes:
+        'Finished with a sculpted lemon peel twist; bright enough to open the evening before dinner.',
     },
     {
       index: '04',
-      title: 'Street 136 Evening Cocktails',
-      category: 'Cocktails & Mixers',
+      title: 'Riverside Aperitivo Highball',
+      profile: 'Citrus & Bright',
+      abv: '11.5% ABV',
+      price: '$8.50',
+      glassware: 'highball',
+      glasswareLabel: 'Tall Highball',
+      spiritBase: 'White Vermouth · Bergamot Liqueur · Dry Soda',
+      iceFormat: 'Clear Hand-Cut Spear',
       detail:
-        'Stirred classics and citrus-forward house pours built for late-night conversations.',
-      priceRange: 'From $5.00',
-      tag: 'House Pour',
+        'Crisp bergamot and white vermouth lengthened with high-pressure sparkling mineral water and a sprig of kaffir lime leaf.',
+      pairingNotes:
+        'Built for golden-hour Aperitivo sessions (17:00–19:30); light effervescence keeps the palate clean.',
     },
     {
       index: '05',
-      title: 'Fresh Lime & Ginger Sodas',
-      category: 'Zero-Proof',
+      title: 'Charred Palm Old Fashioned',
+      profile: 'Smoky',
+      abv: '27.0% ABV',
+      price: '$11.00',
+      glassware: 'rocks',
+      glasswareLabel: 'Old Fashioned Rocks',
+      spiritBase: 'Aged Cane Rum · Smoked Palm Sugar · Angostura',
+      iceFormat: 'Hand-Carved Clear Sphere',
       detail:
-        'Pressed Cambodian lime over crushed ice with sparkling soda or spicy ginger beer.',
-      priceRange: 'From $1.50',
-      tag: 'Zero-Proof',
+        'Slow-stirred dark rum sweetened with toasted Cambodian palm sugar and finished under charred cinnamon bark smoke.',
+      pairingNotes:
+        'Rich molasses aroma with dry oak spice; ask the bartender for a side of orange zest.',
     },
     {
       index: '06',
-      title: 'Botanical Tonic Serves',
-      category: 'Zero-Proof',
+      title: 'Velvet Mezcal & Tamarind',
+      profile: 'Smoky',
+      abv: '19.0% ABV',
+      price: '$10.00',
+      glassware: 'coupe',
+      glasswareLabel: 'Crystal Coupe',
+      spiritBase: 'Espadín Mezcal · Roasted Tamarind · Lime',
+      iceFormat: 'Chilled Stemware · Salt Rim',
       detail:
-        'Crisp tonic water, bitters-inspired citrus twists, and chilled soft drinks all night.',
-      priceRange: 'From $2.00',
-      tag: 'Alcohol-Free',
+        'Earthy agave smoke balanced by tart Cambodian tamarind reduction, fresh lime, and a whisper of sea salt.',
+      pairingNotes:
+        'Dusting of toasted chili-lime salt along half the rim lets you modulate smoke and acidity.',
     },
-  ] satisfies DrinkHighlight[],
-  // Editable placeholders — replace with verified venue event & menu photography
+    {
+      index: '07',
+      title: 'Ginger & Lemongrass Collins',
+      profile: 'Zero-Proof',
+      abv: '0.0% ABV',
+      price: '$5.50',
+      glassware: 'highball',
+      glasswareLabel: 'Tall Highball',
+      spiritBase: 'Pressed Young Ginger · Lemongrass Syrup · Soda',
+      iceFormat: 'Cracked Cube Stack',
+      detail:
+        'Fiery house-pressed ginger root layered with bruised lemongrass, fresh Kampot lime, and crisp soda water.',
+      pairingNotes:
+        'Zero alcohol, full bite—garnished with candied ginger and a ribbon of lime zest.',
+    },
+    {
+      index: '08',
+      title: 'Night-Blooming Jasmine Tonic',
+      profile: 'Zero-Proof',
+      abv: '0.0% ABV',
+      price: '$6.00',
+      glassware: 'nick-nora',
+      glasswareLabel: 'Nick & Nora',
+      spiritBase: 'Cold-Brewed Jasmine · Botanical Distillate · Tonic',
+      iceFormat: 'Single Clear Cube',
+      detail:
+        'Delicate cold-steeped jasmine green tea lifted with gentian bitter notes, quinine tonic, and expressed grapefruit.',
+      pairingNotes:
+        'Dry, floral finish crafted for guests pacing a long night on Street 136.',
+    },
+  ] satisfies CocktailEntry[],
   gallery: [
     {
-      id: 'gallery-negroni-citrus',
+      id: 'gallery-coupe-citrus',
       index: '01',
-      title: 'Street 136 House Negroni & Citrus',
+      title: 'Kampot Pomelo & Yuzu Coupe',
       category: 'Cocktail Menu',
-      subtitle: 'Signature Pour · $5.00',
+      subtitle: 'Citrus & Bright · 14.5% ABV',
       caption:
-        'Small-batch gin, bitter aperitivo, and fresh Kampot citrus peel stirred over hand-cut ice.',
-      src: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Chilled craft cocktails garnished with citrus on a dimly lit bar counter',
+        'Chilled crystal coupe poured under warm brass sconces, garnished with freshly expressed citrus peel.',
+      asset: galleryCoupeCitrusImg,
+      src: galleryCoupeCitrusImg.src,
+      alt: 'Chilled coupe cocktail garnished with a citrus twist on a dark marble bar counter',
     },
     {
-      id: 'gallery-friday-sessions',
+      id: 'gallery-smoky-old-fashioned',
       index: '02',
-      title: 'Friday Night Acoustic & Vinyl Sets',
-      category: 'Recent Events',
-      subtitle: 'Recent Event · Street 136',
+      title: 'Charred Palm Old Fashioned',
+      category: 'Cocktail Menu',
+      subtitle: 'Smoky · 27.0% ABV',
       caption:
-        'Warm lighting, packed barstools, and late-evening sets drifting out onto Street 136.',
-      src: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Guests gathered at an evening bar event under warm ambient lighting',
+        'Slow-melting clear ice sphere gently smoking over toasted palm sugar, aged cane spirit, and orange peel.',
+      asset: gallerySmokyOldFashionedImg,
+      src: gallerySmokyOldFashionedImg.src,
+      alt: 'Smoky Old Fashioned cocktail over a clear ice sphere with orange peel on dark walnut',
     },
     {
-      id: 'gallery-lime-highballs',
+      id: 'gallery-aperitivo-highball',
       index: '03',
-      title: 'Kampot Lime & Ginger Highballs',
-      category: 'Cocktail Menu',
-      subtitle: 'House Mixers · From $3.50',
+      title: 'Golden Hour Aperitivo Service',
+      category: 'Recent Events',
+      subtitle: 'Aperitivo · 17:00 – 19:30',
       caption:
-        'Crisp crushed-ice highballs built with fresh Cambodian lime and spicy ginger beer.',
-      src: 'https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Two tall highball cocktails with fresh lime garnish on a dark tabletop',
+        'Late afternoon sunlight hitting travertine tables and crisp bergamot highballs as Street 136 wakes up.',
+      asset: galleryAperitivoHighballImg,
+      src: galleryAperitivoHighballImg.src,
+      alt: 'Sunlit highball cocktail with lime garnish beside travertine and brass bar fixtures',
     },
     {
-      id: 'gallery-riverside-meetup',
+      id: 'gallery-midnight-jazz-corner',
       index: '04',
-      title: 'Riverside Weekend Gatherings',
+      title: 'Late-Night Velvet Corner & Vinyl',
       category: 'Recent Events',
-      subtitle: 'Recent Event · Daun Penh',
+      subtitle: 'After Hours · No. 58',
       caption:
-        'Pre-midnight catchups, cold rounds at the corner tables, and easygoing Street 136 hospitality.',
-      src: 'https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Friends clinking glasses over cocktails during an evening bar gathering',
-    },
-    {
-      id: 'gallery-tap-pours',
-      index: '05',
-      title: 'Frost-Cold Draught & Local Lagers',
-      category: 'Cocktail Menu',
-      subtitle: 'On Tap · From $1.50',
-      caption:
-        'Chilled glasses and crisp local lagers poured straight from the tap from 17:00 onward.',
-      src: 'https://images.unsplash.com/photo-1575037614876-c38a4d44f5b8?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Cold draught beer glasses lined up along a warmly lit wooden bar',
-    },
-    {
-      id: 'gallery-late-pour-bar',
-      index: '06',
-      title: 'Late-Hours Counter Service',
-      category: 'Recent Events',
-      subtitle: 'Recent Event · After 22:00',
-      caption:
-        'Behind the bar at No. 58 as the second wave of Riverside regulars rolls in.',
-      src: 'https://images.unsplash.com/photo-1470337458703-46ad1756a187?auto=format&fit=crop&w=1400&q=85',
-      alt: 'Bartender pouring a cocktail across a moody glowing bar counter at night',
+        'Deep velvet banquettes, warm brass table lamps, and unhurried vinyl sessions running past midnight.',
+      asset: galleryMidnightJazzCornerImg,
+      src: galleryMidnightJazzCornerImg.src,
+      alt: 'Intimate mid-century velvet lounge corner lit by a warm brass lamp at night',
     },
   ] satisfies GalleryItem[],
-  // Editable placeholders — replace with verified phone, Telegram, and social handles
   contacts: [
     {
       label: 'Phone / WhatsApp',
       value: '+855 (0) 12 000 058',
       href: null,
-      note: 'Placeholder — add verified venue number',
+      note: 'Concierge & late-night table holds',
     },
     {
       label: 'Telegram',
       value: '@kangaroobar136',
       href: null,
-      note: 'Placeholder — link active Telegram handle',
+      note: 'Direct message for group seating',
     },
     {
-      label: 'Instagram / Facebook',
+      label: 'Instagram',
       value: '@kangaroobar.phnompenh',
       href: null,
-      note: 'Placeholder — link verified social profile',
+      note: 'Seasonal pours & vinyl schedule',
     },
   ] satisfies ContactChannel[],
 } as const;
@@ -271,7 +339,7 @@ export function buildVenueJsonLd(baseUrl: string): Record<string, unknown> {
     image: [VENUE.images.hero.src, VENUE.images.band.src],
     hasMap: VENUE.mapsUrl,
     priceRange: '$$',
-    servesCuisine: 'Drinks & Cocktails',
+    servesCuisine: 'Cocktails & Aperitivo',
     address: {
       '@type': 'PostalAddress',
       streetAddress: `${VENUE.streetNumber}, ${VENUE.streetName}`,

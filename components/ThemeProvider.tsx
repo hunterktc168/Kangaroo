@@ -23,13 +23,18 @@ const THEME_CHANGE_EVENT = 'kangaroo-theme-change';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredTheme(): ThemeMode {
+function resolveClientTheme(): ThemeMode {
   if (typeof window === 'undefined') {
     return 'dark';
   }
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
   } catch {
     return 'dark';
   }
@@ -45,11 +50,27 @@ function subscribeTheme(callback: () => void): () => void {
       callback();
     }
   };
+
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const handleMediaChange = () => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved !== 'light' && saved !== 'dark') {
+        callback();
+      }
+    } catch {
+      callback();
+    }
+  };
+
   window.addEventListener('storage', handleStorage);
   window.addEventListener(THEME_CHANGE_EVENT, callback);
+  mediaQuery.addEventListener('change', handleMediaChange);
+
   return () => {
     window.removeEventListener('storage', handleStorage);
     window.removeEventListener(THEME_CHANGE_EVENT, callback);
+    mediaQuery.removeEventListener('change', handleMediaChange);
   };
 }
 
@@ -62,16 +83,16 @@ function applyThemeToDom(mode: ThemeMode): void {
   }
   root.dataset.theme = mode;
 
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) {
-    metaTheme.setAttribute('content', mode === 'dark' ? '#111114' : '#f4efe6');
-  }
+  const metaThemes = document.querySelectorAll('meta[name="theme-color"]');
+  metaThemes.forEach((meta) => {
+    meta.setAttribute('content', mode === 'dark' ? '#0E0C0A' : '#F8F4EC');
+  });
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = useSyncExternalStore(
     subscribeTheme,
-    readStoredTheme,
+    resolveClientTheme,
     getServerThemeSnapshot
   );
 

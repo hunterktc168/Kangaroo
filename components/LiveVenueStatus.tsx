@@ -1,11 +1,13 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { Clock } from 'lucide-react';
+
+type ServicePhase = 'open' | 'last-call' | 'closed';
 
 interface PhnomPenhStatus {
-  isOpen: boolean;
-  headline: string;
+  phase: ServicePhase;
+  label: string;
+  detail: string;
   timeLabel: string;
 }
 
@@ -22,6 +24,12 @@ const WEEKDAY_MAP: Record<string, number> = {
 function getClosesMinuteForDay(dayIndex: number): number {
   // Fri (5), Sat (6), Sun (0) close at 02:30 next morning; Mon–Thu close at 01:00
   return dayIndex === 5 || dayIndex === 6 || dayIndex === 0 ? 150 : 60;
+}
+
+function formatCloseLabel(closeMinutes: number): string {
+  const closeHour = String(Math.floor(closeMinutes / 60)).padStart(2, '0');
+  const closeMin = String(closeMinutes % 60).padStart(2, '0');
+  return `${closeHour}:${closeMin}`;
 }
 
 function computePhnomPenhStatus(): PhnomPenhStatus {
@@ -51,28 +59,31 @@ function computePhnomPenhStatus(): PhnomPenhStatus {
   const tonightClose = getClosesMinuteForDay(dayIdx);
 
   if (currentMinutes < prevNightClose) {
-    const closeHour = String(Math.floor(prevNightClose / 60)).padStart(2, '0');
-    const closeMin = String(prevNightClose % 60).padStart(2, '0');
+    const closeStr = formatCloseLabel(prevNightClose);
+    const isLastCall = prevNightClose - currentMinutes <= 30;
     return {
-      isOpen: true,
-      headline: `Open Now · Closes ${closeHour}:${closeMin}`,
+      phase: isLastCall ? 'last-call' : 'open',
+      label: isLastCall ? 'Last Call' : 'Tonight at the Bar',
+      detail: isLastCall ? `Closes ${closeStr}` : `Open until ${closeStr}`,
       timeLabel,
     };
   }
 
   if (currentMinutes >= openMinutes) {
-    const closeHour = String(Math.floor(tonightClose / 60)).padStart(2, '0');
-    const closeMin = String(tonightClose % 60).padStart(2, '0');
+    const closeStr = formatCloseLabel(tonightClose);
+    const isAperitivo = currentMinutes < 19 * 60 + 30;
     return {
-      isOpen: true,
-      headline: `Open Now · Closes ${closeHour}:${closeMin}`,
+      phase: 'open',
+      label: isAperitivo ? 'Aperitivo Service' : 'Tonight at the Bar',
+      detail: `Open until ${closeStr}`,
       timeLabel,
     };
   }
 
   return {
-    isOpen: false,
-    headline: 'Closed · Opens 17:00',
+    phase: 'closed',
+    label: 'Tonight at the Bar',
+    detail: 'Opens 17:00',
     timeLabel,
   };
 }
@@ -108,39 +119,68 @@ export function LiveVenueStatus({ compact = false }: { compact?: boolean }) {
 
   if (!raw) {
     return (
-      <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--muted)]">
-        <Clock className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-        <span>Evenings from 17:00 ICT (Placeholder schedule)</span>
+      <div className="inline-flex items-center gap-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)]">
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 rounded-full bg-[var(--text-secondary)]"
+        />
+        <span>Tonight at the Bar · Opens 17:00 ICT</span>
       </div>
     );
   }
 
   const status = JSON.parse(raw) as PhnomPenhStatus;
+  const isLive = status.phase === 'open' || status.phase === 'last-call';
 
   return (
     <div
-      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs ${
-        compact ? '' : 'border border-[var(--line)] bg-[var(--surface-elevated)] px-3 py-2'
+      className={`inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md font-mono text-xs ${
+        compact
+          ? 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5'
+          : 'border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2'
       }`}
     >
-      <Clock
-        className={`h-3.5 w-3.5 shrink-0 ${
-          status.isOpen ? 'text-[var(--accent)]' : 'text-[var(--muted)]'
-        }`}
-        aria-hidden="true"
-      />
-      <span
-        className={`font-semibold ${
-          status.isOpen ? 'text-[var(--text)]' : 'text-[var(--muted)]'
-        }`}
-      >
-        {status.headline}
+      <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+        {isLive && (
+          <span
+            aria-hidden="true"
+            className="absolute inline-flex h-full w-full rounded-full opacity-70 motion-safe:animate-ping"
+            style={{
+              backgroundColor:
+                status.phase === 'last-call'
+                  ? 'var(--accent-primary)'
+                  : 'var(--success)',
+            }}
+          />
+        )}
+        <span
+          aria-hidden="true"
+          className="relative inline-flex h-2 w-2 rounded-full"
+          style={{
+            backgroundColor:
+              status.phase === 'open'
+                ? 'var(--success)'
+                : status.phase === 'last-call'
+                  ? 'var(--accent-primary)'
+                  : 'var(--text-secondary)',
+          }}
+        />
       </span>
-      <span aria-hidden="true" className="text-[var(--muted)]">
+
+      <span className="font-semibold text-[var(--text-primary)]">
+        {status.label}
+      </span>
+      <span aria-hidden="true" className="text-[var(--text-secondary)]">
         ·
       </span>
-      <span className="tabular-nums text-[var(--muted)]">
-        Phnom Penh {status.timeLabel}
+      <span className="tabular-nums text-[var(--text-secondary)]">
+        {status.detail}
+      </span>
+      <span aria-hidden="true" className="text-[var(--text-secondary)]">
+        ·
+      </span>
+      <span className="tabular-nums text-[var(--text-secondary)]">
+        {status.timeLabel}
       </span>
     </div>
   );

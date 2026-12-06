@@ -1,89 +1,116 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   Mid-Century Velvet & Brushed Brass Design Tokens
+   Light ("Aperitivo") default in :root, Dark ("After Hours") in .dark
+   ========================================================================== */
+
 :root {
-  --bg: #f4efe6;
-  --surface: #e8e0d2;
-  --surface-elevated: #fbf8f3;
-  --text: #171618;
-  --muted: #56524c;
-  --line: rgba(23, 22, 24, 0.14);
-  --accent: #c23b20;
-  --accent-hover: #a83018;
-  --accent-ink: #ffffff;
-  --lime: #c8e650;
-  --lime-ink: #171618;
-  --logo-ring: #171618;
-  --logo-ear: #c23b20;
-  --logo-eye: #fbf8f3;
-  --logo-smile: #171618;
-  --logo-bar: #6b8716;
-  --danger: #a61d1d;
-  --danger-surface: rgba(166, 29, 29, 0.08);
-  --danger-border: rgba(166, 29, 29, 0.32);
-  --success: #166534;
-  --success-surface: rgba(22, 101, 52, 0.08);
-  --success-border: rgba(22, 101, 52, 0.3);
-  --warning: #854d0e;
-  --warning-surface: #fef3c7;
-  --warning-border: rgba(133, 77, 14, 0.32);
+  /* Core Dual-Theme Tokens (Aperitivo — Light) */
+  --bg-canvas: #F8F4EC;
+  --bg-surface: #EFE8DB;
+  --bg-elevated: #FCF9F2;
+  --border-hairline: rgba(26, 23, 20, 0.12);
+  --text-primary: #1A1714;
+  --text-secondary: #635A4E;
+  --accent-primary: #9E6614;
+  --accent-muted: rgba(158, 102, 20, 0.12);
+
+  /* Semantic & Component Token Aliases */
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-elevated: var(--bg-elevated);
+  --line: var(--border-hairline);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --accent: var(--accent-primary);
+  --accent-hover: #835410;
+  --accent-ink: #FCF9F2;
+
+  /* Emblem & Status Tokens */
+  --logo-ring: #1A1714;
+  --logo-ear: #9E6614;
+  --logo-eye: #FCF9F2;
+  --logo-smile: #1A1714;
+  --logo-bar: #635A4E;
+  --danger: #9B2226;
+  --danger-surface: rgba(155, 34, 38, 0.08);
+  --danger-border: rgba(155, 34, 38, 0.28);
+  --success: #2D6A4F;
+  --success-surface: rgba(45, 106, 79, 0.08);
+  --success-border: rgba(45, 106, 79, 0.28);
+  --warning: #8C5A0B;
+  --warning-surface: rgba(158, 102, 20, 0.12);
+  --warning-border: rgba(158, 102, 20, 0.32);
 }
 
 .dark {
-  --bg: #111114;
-  --surface: #1b1b20;
-  --surface-elevated: #232329;
-  --text: #f4f0e8;
-  --muted: #b3aea6;
-  --line: rgba(244, 240, 232, 0.14);
-  --accent: #ff6748;
-  --accent-hover: #ff7c61;
-  --accent-ink: #171315;
-  --lime: #d8f36a;
-  --lime-ink: #171315;
-  --logo-ring: #f4f0e8;
-  --logo-ear: #ff6748;
-  --logo-eye: #f4f0e8;
-  --logo-smile: #171315;
-  --logo-bar: #d8f36a;
-  --danger: #ff8585;
-  --danger-surface: rgba(255, 103, 72, 0.12);
-  --danger-border: rgba(255, 133, 133, 0.35);
-  --success: #6ee7b7;
-  --success-surface: rgba(16, 185, 129, 0.12);
-  --success-border: rgba(110, 231, 183, 0.3);
-  --warning: #fde68a;
-  --warning-surface: #271f14;
-  --warning-border: rgba(253, 230, 138, 0.3);
+  /* Core Dual-Theme Tokens (After Hours — Dark) */
+  --bg-canvas: #0E0C0A;
+  --bg-surface: #171411;
+  --bg-elevated: #211D18;
+  --border-hairline: rgba(244, 239, 230, 0.12);
+  --text-primary: #F4EFE6;
+  --text-secondary: #9C9283;
+  --accent-primary: #D99B38;
+  --accent-muted: rgba(217, 155, 56, 0.14);
+
+  /* Semantic & Component Token Aliases */
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-elevated: var(--bg-elevated);
+  --line: var(--border-hairline);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --accent: var(--accent-primary);
+  --accent-hover: #E5AC4E;
+  --accent-ink: #0E0C0A;
+
+  /* Emblem & Status Tokens */
+  --logo-ring: #F4EFE6;
+  --logo-ear: #D99B38;
+  --logo-eye: #0E0C0A;
+  --logo-smile: #0E0C0A;
+  --logo-bar: #9C9283;
+  --danger: #E07A7A;
+  --danger-surface: rgba(224, 122, 122, 0.12);
+  --danger-border: rgba(224, 122, 122, 0.34);
+  --success: #74C69D;
+  --success-surface: rgba(116, 198, 157, 0.12);
+  --success-border: rgba(116, 198, 157, 0.3);
+  --warning: #E9C46A;
+  --warning-surface: rgba(217, 155, 56, 0.14);
+  --warning-border: rgba(217, 155, 56, 0.34);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: var(--bg);
-    color: var(--text);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
-    background-color: var(--bg);
-    color: var(--text);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-body), system-ui, sans-serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
-    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-display), system-ui, sans-serif;
+    font-family: var(--font-display), Georgia, serif;
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-primary);
     outline-offset: 3px;
   }
 }
@@ -100,7 +127,7 @@
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 28s linear infinite;
+  animation: marquee-scroll 34s linear infinite;
 }
 
 .ticker-container:hover .ticker-track,
@@ -111,6 +138,10 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  body {
+    transition: none;
   }
 
   .ticker-track {
@@ -124,4 +155,3 @@
     display: none;
   }
 }
-

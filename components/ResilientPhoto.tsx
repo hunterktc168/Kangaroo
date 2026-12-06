@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import { useState } from 'react';
 import { KangarooMark } from './KangarooMark';
 
 interface ResilientPhotoProps {
-  src: string;
+  src: StaticImageData | string;
   alt: string;
   sizes: string;
   priority?: boolean;
@@ -21,18 +21,19 @@ export function ResilientPhoto({
   className = 'object-cover',
   fallbackLabel,
 }: ResilientPhotoProps) {
+  const srcKey = typeof src === 'string' ? src : src.src;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = failedSrc === src;
+  const failed = failedSrc === srcKey;
 
   if (failed) {
     return (
       <div
         role="img"
         aria-label={alt}
-        className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#231d1b] via-[#17161a] to-[#2c1914] p-8 text-center"
+        className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[var(--bg-surface)] p-8 text-center"
       >
-        <KangarooMark className="h-16 w-16 opacity-80" />
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#f4f0e8]/80">
+        <KangarooMark className="h-14 w-14 opacity-80" />
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--text-secondary)]">
           {fallbackLabel}
         </p>
       </div>
@@ -46,8 +47,7 @@ export function ResilientPhoto({
       fill
       sizes={sizes}
       priority={priority}
-      referrerPolicy="no-referrer"
-      onError={() => setFailedSrc(src)}
+      onError={() => setFailedSrc(srcKey)}
       className={className}
     />
   );

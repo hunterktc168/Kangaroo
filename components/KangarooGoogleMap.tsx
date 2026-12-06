@@ -121,20 +121,24 @@ function buildGoogleMapsDirectionsHref(
 
 export function VenueMapFallbackCard({ reason }: { reason: string }) {
   return (
-    <div className="flex h-[340px] flex-col justify-between border border-[var(--line)] bg-[var(--surface)] p-6 sm:h-[400px]">
+    <div className="flex h-[340px] flex-col justify-between rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:h-[400px]">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex h-10 w-10 items-center justify-center border border-[var(--accent)] text-[var(--accent)]">
-          <MapPin className="h-4 w-4" aria-hidden="true" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-md border border-[var(--accent-primary)] text-[var(--accent-primary)]">
+          <MapPin className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
         </div>
-        <span className="border border-[var(--line)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--muted)]">
+        <span className="rounded-md border border-[var(--border-hairline)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
           Phnom Penh · KH
         </span>
       </div>
 
       <div>
-        <p className="text-base font-bold text-[var(--text)]">{VENUE.name}</p>
-        <p className="mt-1 text-sm text-[var(--muted)]">{VENUE.fullAddress}</p>
-        <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
+        <p className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
+          {VENUE.name}
+        </p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          {VENUE.fullAddress}
+        </p>
+        <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
           {reason}
         </p>
       </div>
@@ -143,7 +147,7 @@ export function VenueMapFallbackCard({ reason }: { reason: string }) {
         href={VENUE.mapsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 w-fit items-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-xs font-bold tracking-wide text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)]"
+        className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold tracking-wide text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)]"
       >
         <span>Open in Google Maps</span>
         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -175,9 +179,9 @@ function NeighborhoodSpotMarker({
         onClick={() => onSelect(isSelected ? null : spot.id)}
       >
         <Pin
-          background={isSelected ? '#d8f36a' : '#232329'}
-          borderColor={isSelected ? '#171315' : '#f4f0e8'}
-          glyphColor={isSelected ? '#171315' : '#d8f36a'}
+          background={isSelected ? '#D99B38' : '#171411'}
+          borderColor={isSelected ? '#0E0C0A' : '#F4EFE6'}
+          glyphColor={isSelected ? '#0E0C0A' : '#D99B38'}
           scale={isSelected ? 1.1 : 0.88}
         />
       </AdvancedMarker>
@@ -188,20 +192,20 @@ function NeighborhoodSpotMarker({
           maxWidth={270}
           onCloseClick={() => onSelect(null)}
         >
-          <div className="space-y-1.5 p-0.5 text-[#171315]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#be3012]">
+          <div className="space-y-1.5 p-0.5 text-[#1A1714]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9E6614]">
               {getCategoryShortLabel(spot.guideCategory)}
             </p>
             <p className="text-sm font-bold leading-tight">{spot.displayName}</p>
-            <p className="text-xs leading-snug text-[#4e4643]">
+            <p className="text-xs leading-snug text-[#635A4E]">
               {spot.address}
             </p>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#4e4643]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#635A4E]">
               <span>{formatWalkingDistance(spot.distanceMeters)}</span>
               {spot.rating !== null && (
-                <span className="inline-flex items-center gap-1 font-semibold text-[#171315]">
+                <span className="inline-flex items-center gap-1 font-semibold text-[#1A1714]">
                   <Star
-                    className="h-3.5 w-3.5 fill-[#fe5330] text-[#fe5330]"
+                    className="h-3.5 w-3.5 fill-[#9E6614] text-[#9E6614]"
                     aria-hidden="true"
                   />
                   <span>{spot.rating.toFixed(1)}</span>
@@ -212,7 +216,7 @@ function NeighborhoodSpotMarker({
               <button
                 type="button"
                 onClick={() => onWalkToVenue(spot)}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#be3012] underline hover:text-[#171315]"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#9E6614] underline hover:text-[#1A1714]"
               >
                 <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Walk to No. 58</span>
@@ -221,7 +225,7 @@ function NeighborhoodSpotMarker({
                 href={spot.googleMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#4e4643] underline hover:text-[#171315]"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#635A4E] underline hover:text-[#1A1714]"
               >
                 <span>Google Maps</span>
                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -343,7 +347,7 @@ export function KangarooGoogleMap({
       const newPolylines = primaryRoute.createPolylines();
       newPolylines.forEach((polyline) => {
         polyline.setOptions({
-          strokeColor: '#fe5330',
+          strokeColor: '#D99B38',
           strokeOpacity: 0.92,
           strokeWeight: 5,
         });
@@ -765,10 +769,10 @@ export function KangarooGoogleMap({
       <div
         aria-busy="true"
         aria-label="Loading live Google Map for Kangaroo Bar"
-        className="flex h-[340px] flex-col items-center justify-center gap-3 border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] sm:h-[400px]"
+        className="flex h-[340px] flex-col items-center justify-center gap-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] sm:h-[400px]"
       >
         <Loader2
-          className="h-5 w-5 animate-spin text-[var(--accent)]"
+          className="h-5 w-5 animate-spin text-[var(--accent-primary)]"
           aria-hidden="true"
         />
         <p className="font-mono text-xs">
@@ -787,7 +791,7 @@ export function KangarooGoogleMap({
   return (
     <div className="space-y-4">
       {/* Map Frame */}
-      <div className="relative overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
+      <div className="relative overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div className="h-[340px] w-full sm:h-[400px]">
           <Map
             mapId="DEMO_MAP_ID"
@@ -815,9 +819,9 @@ export function KangarooGoogleMap({
               }}
             >
               <Pin
-                background="#fe5330"
-                borderColor="#171315"
-                glyphColor="#fff8f1"
+                background="#D99B38"
+                borderColor="#0E0C0A"
+                glyphColor="#0E0C0A"
                 scale={1.2}
               />
             </AdvancedMarker>
@@ -851,9 +855,9 @@ export function KangarooGoogleMap({
                   zIndex={22}
                 >
                   <Pin
-                    background="#171315"
-                    borderColor="#fe5330"
-                    glyphColor="#f6eddb"
+                    background="#0E0C0A"
+                    borderColor="#D99B38"
+                    glyphColor="#F4EFE6"
                     scale={0.95}
                   />
                 </AdvancedMarker>
@@ -865,27 +869,27 @@ export function KangarooGoogleMap({
                 maxWidth={260}
                 onCloseClick={() => setVenueInfoOpen(false)}
               >
-                <div className="space-y-1.5 p-0.5 text-[#171315]">
+                <div className="space-y-1.5 p-0.5 text-[#1A1714]">
                   <p className="text-sm font-bold leading-tight">
                     {venuePlace.displayName}
                   </p>
                   {venuePlace.categoryLabel && (
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#be3012]">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9E6614]">
                       {venuePlace.categoryLabel}
                     </p>
                   )}
-                  <p className="text-xs leading-snug text-[#4e4643]">
+                  <p className="text-xs leading-snug text-[#635A4E]">
                     {venuePlace.formattedAddress}
                   </p>
                   {venuePlace.rating !== null && (
-                    <p className="flex items-center gap-1 text-xs font-semibold text-[#171315]">
+                    <p className="flex items-center gap-1 text-xs font-semibold text-[#1A1714]">
                       <Star
-                        className="h-3.5 w-3.5 fill-[#fe5330] text-[#fe5330]"
+                        className="h-3.5 w-3.5 fill-[#9E6614] text-[#9E6614]"
                         aria-hidden="true"
                       />
                       <span>{venuePlace.rating.toFixed(1)}</span>
                       {venuePlace.userRatingCount !== null && (
-                        <span className="text-[#4e4643]">
+                        <span className="text-[#635A4E]">
                           ({venuePlace.userRatingCount})
                         </span>
                       )}
@@ -895,7 +899,7 @@ export function KangarooGoogleMap({
                     href={venuePlace.googleMapsUri}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#be3012] underline hover:text-[#171315]"
+                    className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#9E6614] underline hover:text-[#1A1714]"
                   >
                     <span>View on Google Maps</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -911,19 +915,20 @@ export function KangarooGoogleMap({
           type="button"
           onClick={handleResetView}
           aria-label="Center map on Kangaroo Bar"
-          className="absolute bottom-3 left-3 inline-flex min-h-10 items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)]/95 px-3 py-2 text-xs font-semibold text-[var(--text)] shadow-sm backdrop-blur-sm transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          className="absolute bottom-3 left-3 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
           <span>Center Pin</span>
         </button>
       </div>
 
       {/* Interactive Route & Directions Planner (Places Autocomplete + Routes API) */}
-      <div className="border border-[var(--line)] bg-[var(--surface-elevated)] p-4 sm:p-5">
+      <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+          <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--text-primary)]">
             <Navigation
-              className="h-3.5 w-3.5 text-[var(--accent)]"
+              className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+              strokeWidth={1.6}
               aria-hidden="true"
             />
             <span>Preview Route to No. {VENUE.streetNumber}</span>
@@ -933,7 +938,7 @@ export function KangarooGoogleMap({
             <button
               type="button"
               onClick={handleClearRoute}
-              className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Clear route</span>
@@ -948,7 +953,8 @@ export function KangarooGoogleMap({
               Starting hotel, landmark, or street in Phnom Penh
             </label>
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]"
+              strokeWidth={1.6}
               aria-hidden="true"
             />
             <input
@@ -968,11 +974,11 @@ export function KangarooGoogleMap({
               onKeyDown={handleOriginKeyDown}
               placeholder="Starting hotel, landmark, or street…"
               autoComplete="off"
-              className="min-h-11 w-full border border-[var(--line)] bg-[var(--bg)] pl-9 pr-10 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:text-sm"
+              className="min-h-11 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-9 pr-10 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
             />
             {suggestionsLoading ? (
               <Loader2
-                className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--muted)]"
+                className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--text-secondary)]"
                 aria-hidden="true"
               />
             ) : originQuery.length > 0 ? (
@@ -984,7 +990,7 @@ export function KangarooGoogleMap({
                   setOriginQuery('');
                   setRouteError(null);
                 }}
-                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -995,7 +1001,7 @@ export function KangarooGoogleMap({
                 id="route-origin-suggestions"
                 role="listbox"
                 aria-label="Place suggestions"
-                className="absolute left-0 right-0 top-full z-20 max-h-56 overflow-y-auto border border-t-0 border-[var(--line)] bg-[var(--bg)] shadow-lg"
+                className="absolute left-0 right-0 top-full z-20 max-h-56 overflow-y-auto rounded-b-md border border-t-0 border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
               >
                 {suggestions.map((suggestion, index) => {
                   const text = suggestion.placePrediction?.text?.text;
@@ -1010,12 +1016,12 @@ export function KangarooGoogleMap({
                         aria-selected={isHighlighted}
                         onMouseEnter={() => setActiveSuggestionIndex(index)}
                         onClick={() => void handleSelectSuggestion(suggestion)}
-                        className={`flex min-h-11 w-full items-center gap-2 border-b border-[var(--line)] px-3 py-2 text-left text-xs text-[var(--text)] transition-colors last:border-b-0 hover:bg-[var(--surface)] ${
-                          isHighlighted ? 'bg-[var(--surface)]' : ''
+                        className={`flex min-h-11 w-full items-center gap-2 border-b border-[var(--border-hairline)] px-3 py-2 text-left text-xs text-[var(--text-primary)] transition-colors last:border-b-0 hover:bg-[var(--bg-surface)] ${
+                          isHighlighted ? 'bg-[var(--bg-surface)]' : ''
                         }`}
                       >
                         <MapPin
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
                           aria-hidden="true"
                         />
                         <span className="truncate">{text}</span>
@@ -1031,16 +1037,17 @@ export function KangarooGoogleMap({
             type="button"
             onClick={handleUseMyLocation}
             disabled={locatingUser}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent)] disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
             {locatingUser ? (
               <Loader2
-                className="h-3.5 w-3.5 animate-spin text-[var(--accent)]"
+                className="h-3.5 w-3.5 animate-spin text-[var(--accent-primary)]"
                 aria-hidden="true"
               />
             ) : (
               <Crosshair
-                className="h-3.5 w-3.5 text-[var(--accent)]"
+                className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+                strokeWidth={1.6}
                 aria-hidden="true"
               />
             )}
@@ -1051,7 +1058,7 @@ export function KangarooGoogleMap({
         {/* Quick Phnom Penh Landmarks + Travel Mode */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-mono text-[11px] text-[var(--muted)]">
+            <span className="mr-1 font-mono text-[11px] text-[var(--text-secondary)]">
               From:
             </span>
             {QUICK_ORIGIN_QUERIES.map((spot) => (
@@ -1059,7 +1066,7 @@ export function KangarooGoogleMap({
                 key={spot.label}
                 type="button"
                 onClick={() => void handleQuickOrigin(spot.label, spot.query)}
-                className="min-h-9 border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="min-h-11 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
               >
                 {spot.label}
               </button>
@@ -1069,7 +1076,7 @@ export function KangarooGoogleMap({
           <div
             role="group"
             aria-label="Travel mode"
-            className="inline-flex border border-[var(--line)] bg-[var(--bg)]"
+            className="inline-flex overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
           >
             {(
               [
@@ -1085,13 +1092,13 @@ export function KangarooGoogleMap({
                   type="button"
                   aria-pressed={active}
                   onClick={() => handleTravelModeChange(id)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                     active
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--muted)] hover:text-[var(--text)]'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                   <span>{label}</span>
                 </button>
               );
@@ -1101,9 +1108,9 @@ export function KangarooGoogleMap({
 
         {/* Live Route Result / Status */}
         {routeLoading && (
-          <div className="mt-3 flex items-center gap-2 border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">
+          <div className="mt-3 flex items-center gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--text-secondary)]">
             <Loader2
-              className="h-3.5 w-3.5 animate-spin text-[var(--accent)]"
+              className="h-3.5 w-3.5 animate-spin text-[var(--accent-primary)]"
               aria-hidden="true"
             />
             <span>Calculating live route…</span>
@@ -1113,7 +1120,7 @@ export function KangarooGoogleMap({
         {routeError && (
           <p
             role="status"
-            className="mt-3 border-t border-[var(--line)] pt-3 text-xs font-medium"
+            className="mt-3 border-t border-[var(--border-hairline)] pt-3 text-xs font-medium"
             style={{ color: 'var(--danger)' }}
           >
             {routeError}
@@ -1121,13 +1128,13 @@ export function KangarooGoogleMap({
         )}
 
         {routeSummary && !routeLoading && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
             <div className="space-y-0.5">
-              <p className="font-mono text-xs font-bold tabular-nums text-[var(--text)]">
+              <p className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
                 {formatDuration(routeSummary.durationMillis)} ·{' '}
                 {formatDistance(routeSummary.distanceMeters)}
               </p>
-              <p className="text-xs text-[var(--muted)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 From {routeSummary.originLabel} to {venuePlace.displayName}
               </p>
             </div>
@@ -1136,7 +1143,7 @@ export function KangarooGoogleMap({
               href={directionsHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 border border-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)] hover:text-[var(--accent-ink)]"
             >
               <span>Start Navigation</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

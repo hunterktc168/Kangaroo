@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Maximize2 } from 'lucide-react';
 import {
@@ -16,25 +11,22 @@ import {
 import { PhotoLightbox } from './PhotoLightbox';
 import { ResilientPhoto } from './ResilientPhoto';
 
-function getBentoSpanClass(
-  category: GalleryCategory,
-  index: number
-): string {
+function getBentoSpanClass(category: GalleryCategory, index: number): string {
   if (category !== 'All') {
-    return 'lg:col-span-4 aspect-[4/3]';
+    return 'lg:col-span-6 aspect-[4/3]';
   }
 
   switch (index) {
     case 0:
-      return 'lg:col-span-7 aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/10]';
+      return 'lg:col-span-7 aspect-[4/3] lg:aspect-[16/10]';
     case 1:
       return 'lg:col-span-5 aspect-[4/3] lg:aspect-[11/10]';
     case 2:
       return 'lg:col-span-5 aspect-[4/3] lg:aspect-[11/10]';
     case 3:
-      return 'lg:col-span-7 aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/10]';
+      return 'lg:col-span-7 aspect-[4/3] lg:aspect-[16/10]';
     default:
-      return 'lg:col-span-6 aspect-[16/10]';
+      return 'lg:col-span-6 aspect-[4/3]';
   }
 }
 
@@ -107,7 +99,13 @@ export function GallerySection() {
       setLightboxState((prev) => ({
         index,
         direction:
-          prev.index === null ? 0 : index > prev.index ? 1 : index < prev.index ? -1 : 0,
+          prev.index === null
+            ? 0
+            : index > prev.index
+              ? 1
+              : index < prev.index
+                ? -1
+                : 0,
       }));
     },
     [filteredItems]
@@ -122,37 +120,37 @@ export function GallerySection() {
     <section
       id="gallery"
       aria-labelledby="gallery-heading"
-      className="border-t border-[var(--line)] py-16 sm:py-24"
+      className="border-t border-[var(--border-hairline)] py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-2">
-            <p className="font-mono text-xs font-semibold tracking-wider text-[var(--accent)]">
+            <p className="font-mono text-xs font-medium tracking-wider text-[var(--accent-primary)]">
               03. After Dark
             </p>
           </div>
 
           <div className="lg:col-span-10">
-            <div className="flex flex-col justify-between gap-4 border-b border-[var(--line)] pb-6 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-                  Recent events &amp; cocktail highlights
+                <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+                  Cocktail highlights &amp; velvet evenings
                 </p>
                 <h2
                   id="gallery-heading"
-                  className="mt-2 max-w-xl text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl"
+                  className="mt-2 max-w-xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl"
                 >
-                  Inside No. 58 after sundown.
+                  Inside No. 58 from Golden Hour to Last Call.
                 </h2>
               </div>
-              <p className="max-w-sm text-xs leading-relaxed text-[var(--muted)]">
-                Unsplash placeholder photography—click any frame to open the
-                full-screen lightbox viewer with keyboard and touch cycling.
+              <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
+                Click any frame to open the full-screen lightbox viewer with
+                keyboard arrows and touch swipe controls.
               </p>
             </div>
 
             {/* Category Filter Bar */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--line)] bg-[var(--surface-elevated)] p-3">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-2.5">
               <div
                 role="tablist"
                 aria-label="Gallery categories"
@@ -167,35 +165,43 @@ export function GallerySection() {
                       type="button"
                       aria-selected={selected}
                       onClick={() => handleCategoryChange(category)}
-                      className={`min-h-10 shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`relative min-h-11 shrink-0 whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-medium transition-colors duration-150 ${
                         selected
-                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                          : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
+                          ? 'text-[var(--accent-ink)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {category}
+                      {selected && (
+                        <motion.span
+                          layoutId="gallery-category-pill"
+                          transition={{ duration: 0.15, ease: 'easeOut' }}
+                          className="absolute inset-0 rounded-md bg-[var(--accent-primary)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{category}</span>
                     </button>
                   );
                 })}
               </div>
 
-              <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
+              <span className="px-2 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                 {filteredItems.length}{' '}
                 {filteredItems.length === 1 ? 'frame' : 'frames'}
               </span>
             </div>
 
-            {/* Responsive Bento / 3-Up Photo Grid */}
+            {/* Asymmetric Bento Grid */}
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
               <AnimatePresence mode="popLayout">
                 {filteredItems.map((item, idx) => (
                   <motion.div
                     key={item.id}
                     layout
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.18 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.16 }}
                     className={getBentoSpanClass(activeCategory, idx)}
                   >
                     <button
@@ -205,11 +211,11 @@ export function GallerySection() {
                       type="button"
                       onClick={() => openLightboxAt(idx, item.id)}
                       aria-label={`Open ${item.title} (${item.category}) in full-screen lightbox`}
-                      className="group relative block h-full w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)] text-left transition-colors hover:border-[var(--accent)]"
+                      className="group relative block h-full w-full overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-left transition-colors duration-150 hover:border-[var(--accent-primary)]"
                     >
                       <div className="relative h-full w-full transition-transform duration-300 group-hover:scale-[1.03]">
                         <ResilientPhoto
-                          src={item.src}
+                          src={item.asset}
                           alt={item.alt}
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 55vw"
                           fallbackLabel={item.title}
@@ -218,21 +224,21 @@ export function GallerySection() {
 
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
+                        className="absolute inset-0 bg-gradient-to-t from-[#0E0C0A]/90 via-[#0E0C0A]/30 to-transparent"
                       />
 
                       <span
                         aria-hidden="true"
-                        className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center border border-white/25 bg-black/50 text-white opacity-90 backdrop-blur-sm transition-colors group-hover:border-[#ff6748] group-hover:bg-[#ff6748] group-hover:text-[#171315]"
+                        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-md border border-white/25 bg-[#0E0C0A]/60 text-[#F4EFE6] backdrop-blur-sm transition-colors duration-150 group-hover:border-[#D99B38] group-hover:bg-[#D99B38] group-hover:text-[#0E0C0A]"
                       >
-                        <Maximize2 className="h-4 w-4" />
+                        <Maximize2 className="h-4 w-4" strokeWidth={1.6} />
                       </span>
 
-                      <div className="absolute inset-x-4 bottom-4 space-y-1 text-white">
-                        <p className="font-mono text-xs text-white/80">
+                      <div className="absolute inset-x-4 bottom-4 space-y-1 text-[#F4EFE6]">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D99B38]">
                           {item.index} · {item.category} · {item.subtitle}
                         </p>
-                        <h3 className="text-base font-bold leading-snug text-white sm:text-lg">
+                        <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold leading-snug text-[#F4EFE6] sm:text-xl">
                           {item.title}
                         </h3>
                       </div>
